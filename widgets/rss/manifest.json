@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "id": "rss",
   "name": "Snap Feed (RSS)",
-  "description": "Subscribe to RSS and Atom feeds with local caching and explicit per-site permission checks.",
-  "version": "1.0.0",
+  "description": "RSS/Atom feed reader with favicons, thumbnails, feed filters, status checks, and OPML import/export.",
+  "version": "2.0.0",
   "author": "SnapTab",
   "category": "news",
-  "runtime": "declarative",
-  "tags": ["rss", "atom", "news", "feed"],
+  "runtime": "iframe",
+  "tags": ["rss", "atom", "news", "feed", "opml"],
   "placement": {
     "defaultSize": { "width": 8, "height": 5 },
     "minSize": { "width": 4, "height": 3 },
@@ -30,116 +30,20 @@
     "storage": true,
     "userDefinedOrigins": true
   },
-  "settingsSchema": [
-    {
-      "key": "feeds",
-      "label": "Subscribed feeds",
-      "type": "list",
-      "defaultValue": [],
-      "itemLabel": "feed",
-      "maxItems": 100,
-      "itemFields": [
-        { "key": "title", "label": "Title", "type": "text", "placeholder": "Hacker News", "required": true },
-        { "key": "url", "label": "Feed URL", "type": "url", "placeholder": "https://news.ycombinator.com/rss", "required": true }
-      ]
-    },
-    {
-      "key": "checkFeeds",
-      "label": "Permissions",
-      "type": "action",
-      "actionId": "requestPermissions",
-      "buttonLabel": "Grant access & check feeds"
-    },
-    {
-      "key": "displayMode",
-      "label": "Display mode",
-      "type": "select",
-      "defaultValue": "standard",
-      "options": [
-        { "label": "Compact", "value": "compact" },
-        { "label": "Standard", "value": "standard" },
-        { "label": "Expanded", "value": "expanded" }
-      ]
-    },
-    { "key": "maxItems", "label": "Max items", "type": "range", "defaultValue": 8, "min": 1, "max": 20, "suffix": "" },
-    { "key": "maxItemsPerFeed", "label": "Per feed", "type": "range", "defaultValue": 3, "min": 1, "max": 10, "suffix": "" },
-    { "key": "refreshMinutes", "label": "Refresh interval", "type": "range", "defaultValue": 30, "min": 5, "max": 240, "suffix": "m" },
-    { "key": "showSource", "label": "Show source", "type": "toggle", "defaultValue": true },
-    { "key": "showSnippet", "label": "Show snippet", "type": "toggle", "defaultValue": true }
-  ],
+  "settingsSchema": [],
+  "defaultSettings": {
+    "feeds": [],
+    "feedMode": "all",
+    "selectedFeedId": null,
+    "displayMode": "standard",
+    "maxItems": 8,
+    "maxItemsPerFeed": 3,
+    "refreshMinutes": 30,
+    "showSource": true,
+    "showSnippet": true
+  },
   "entry": {
-    "inlineTemplate": {
-      "schemaVersion": 1,
-      "loadingMessage": "Loading feeds...",
-      "errorTitle": "Feed unavailable",
-      "sources": [
-        {
-          "type": "feed",
-          "id": "feed",
-          "feedsSetting": "feeds",
-          "maxItemsSetting": "maxItems",
-          "maxItemsPerFeedSetting": "maxItemsPerFeed",
-          "refreshMinutesSetting": "refreshMinutes"
-        }
-      ],
-      "variants": [
-        {
-          "when": { "path": "feed.hasFeeds", "falsy": true },
-          "root": {
-            "type": "emptyState",
-            "icon": "rss",
-            "title": "No feeds yet",
-            "description": "Open widget options in Edit Mode to add an RSS or Atom feed URL."
-          }
-        }
-      ],
-      "root": {
-        "type": "stack",
-        "style": { "gap": 8, "align": "stretch", "grow": true },
-        "children": [
-          {
-            "type": "row",
-            "style": { "justify": "between", "align": "center" },
-            "children": [
-              {
-                "type": "row",
-                "style": { "gap": 6, "align": "center" },
-                "children": [
-                  { "type": "icon", "name": "rss", "size": 14, "style": { "tone": "accent" } },
-                  { "type": "text", "value": "Snap Feed", "style": { "fontSize": "sm", "fontWeight": "bold" } }
-                ]
-              },
-              {
-                "type": "row",
-                "style": { "gap": 6 },
-                "children": [
-                  { "type": "button", "action": "requestPermissions", "label": "Grant access" },
-                  { "type": "button", "action": "refresh", "icon": "refresh", "label": "" }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "text",
-            "when": { "path": "feed.hasFailures", "truthy": true },
-            "value": "{{feed.errorMessage}}",
-            "style": { "fontSize": "xs", "tone": "warning" }
-          },
-          {
-            "type": "list",
-            "sourcePath": "feed.items",
-            "limitSetting": "maxItems",
-            "emptyText": "No items returned yet.",
-            "itemTemplate": {
-              "type": "link",
-              "href": "{{item.url}}",
-              "label": "{{item.title}}",
-              "subtitle": "{{item.snippet}}",
-              "meta": "{{item.feedTitle}} · {{item.publishedLabel}}"
-            }
-          }
-        ]
-      }
-    }
+    "url": "https://aakiliqbal.github.io/snapTab-widgets/widgets/rss/index.html",
+    "settingsUrl": "https://aakiliqbal.github.io/snapTab-widgets/widgets/rss/index.html?mode=settings"
   }
 }

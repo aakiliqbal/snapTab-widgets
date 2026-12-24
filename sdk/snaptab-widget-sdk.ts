@@ -10,8 +10,33 @@ export type SnapTabTheme = {
   tokens: Record<string, string>;
 };
 
+export type SnapTabFeedConfig = {
+  id: string;
+  title: string;
+  url: string;
+};
+
+export type SnapTabFeedItem = {
+  id: string;
+  feedId: string;
+  feedTitle: string;
+  title: string;
+  link: string;
+  snippet?: string;
+  publishedAt?: string;
+  author?: string;
+  imageUrl?: string;
+};
+
+export type SnapTabFeedResult = {
+  items: SnapTabFeedItem[];
+  failures: Array<{ feedId: string; title: string; message: string }>;
+};
+
 export type SnapTabInitContext = {
   widgetId: string;
+  mode: "widget" | "settings";
+  enabled: boolean;
   settings: Record<string, unknown>;
   theme: SnapTabTheme;
   locale: string;
@@ -26,7 +51,7 @@ type PendingRequest = {
 
 export function createSnapTabWidgetClient() {
   const pending = new Map<string, PendingRequest>();
-  const settingsListeners = new Set<(settings: Record<string, unknown>) => void>();
+  const settingsListeners = new Set<(settings: Record<string, unknown>, enabled?: boolean) => void>();
   const themeListeners = new Set<(theme: SnapTabTheme) => void>();
   let initResolver: ((context: SnapTabInitContext) => void) | null = null;
   let counter = 0;
@@ -57,7 +82,7 @@ export function createSnapTabWidgetClient() {
     }
 
     if (data.type === "SETTINGS_CHANGED") {
-      settingsListeners.forEach((listener) => listener(data.settings));
+      settingsListeners.forEach((listener) => listener(data.settings, data.enabled));
       return;
     }
 
@@ -103,6 +128,21 @@ export function createSnapTabWidgetClient() {
       fetchText: (url: string) => rpc<string>({ type: "HTTP_FETCH", url, responseType: "text" }),
       fetchJson: <T = unknown>(url: string) => rpc<T>({ type: "HTTP_FETCH", url, responseType: "json" })
     },
+    feeds: {
+      fetch: (
+        feeds: SnapTabFeedConfig[],
+        options: { maxItems: number; maxItemsPerFeed: number; refreshMinutes: number; forceRefresh?: boolean }
+      ) => rpc<SnapTabFeedResult>({ type: "FEED_FETCH", feeds, options }),
+      check: (feed: SnapTabFeedConfig) =>
+        rpc<{ ok: true } | { ok: false; message: string }>({ type: "CHECK_FEED", feed })
+    },
+    permissions: {
+      request: (urls: string[]) => rpc<{ granted: number; denied: number }>({ type: "REQUEST_PERMISSIONS", urls }),
+      check: (urls: string[]) => rpc<{ granted: number; denied: number }>({ type: "CHECK_PERMISSIONS", urls })
+    },
+    downloadFile: (filename: string, content: string, mimeType = "text/plain") => {
+      window.parent.postMessage({ protocol: WIDGET_SDK_PROTOCOL, type: "DOWNLOAD_FILE", filename, content, mimeType }, "*");
+    },
     updateSettings: (patch: Record<string, unknown>) => {
       window.parent.postMessage({ protocol: WIDGET_SDK_PROTOCOL, type: "UPDATE_SETTINGS", patch }, "*");
     },
@@ -112,7 +152,7 @@ export function createSnapTabWidgetClient() {
     notifyHeight: (height: number) => {
       window.parent.postMessage({ protocol: WIDGET_SDK_PROTOCOL, type: "NOTIFY_HEIGHT", height }, "*");
     },
-    onSettingsChange: (listener: (settings: Record<string, unknown>) => void) => {
+    onSettingsChange: (listener: (settings: Record<string, unknown>, enabled?: boolean) => void) => {
       settingsListeners.add(listener);
       return () => settingsListeners.delete(listener);
     },

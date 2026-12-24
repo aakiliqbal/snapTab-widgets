@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --ui-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ui-duration-fast: 140ms;
+  --ui-control-radius: 10px;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--theme-text, #f8fafc);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body.mode-widget {
+  overflow: hidden;
+}
+
+body.mode-widget .widget-surface {
+  width: 100%;
+  height: 100%;
+  padding: clamp(12px, 7%, 18px);
+}
+
+body.mode-settings {
+  overflow: auto;
+  height: auto;
+}
+
+body.mode-settings #root {
+  height: auto;
+}
+
+.settings-panel {
+  display: grid;
+  gap: 10px;
+  padding: 2px;
+}
+
+.settings-panel label {
+  display: grid;
+  gap: 7px;
+  border-radius: 16px;
+  background: var(--theme-settings-card-bg, rgba(255, 255, 255, 0.06));
+  padding: 10px 12px;
+}
+
+.settings-panel label span,
+.settings-panel output {
+  color: var(--theme-muted-text, rgba(241, 245, 249, 0.86));
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.context-toggle-row {
+  display: flex !important;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.context-range-row {
+  grid-template-columns: 1fr auto;
+}
+
+.context-range-row input {
+  grid-column: 1 / -1;
+}
+
+.settings-panel input[type="range"] {
+  width: 100%;
+  accent-color: var(--theme-accent, #7dd3fc);
+}
+
+.settings-panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--theme-accent, #7dd3fc);
+}
+
+.settings-panel select,
+.settings-panel input[type="text"],
+.settings-panel input[type="url"] {
+  width: 100%;
+  height: 38px;
+  border: 1px solid var(--theme-input-border, var(--theme-border, rgba(255, 255, 255, 0.16)));
+  border-radius: var(--ui-control-radius, 10px);
+  background: var(--theme-input-bg, rgba(15, 23, 42, 0.92));
+  color: var(--theme-input-text, #f8fafc);
+  font: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+}
+
+.date-time-color-button {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 6px;
+}
+
+.date-time-color-button.active {
+  border-color: color-mix(in srgb, var(--theme-accent, #7dd3fc) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-accent, #7dd3fc) 18%, rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}

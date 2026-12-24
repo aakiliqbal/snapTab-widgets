@@ -2,46 +2,49 @@
   "schemaVersion": 1,
   "id": "snaptab-official",
   "name": "SnapTab Official Widgets",
-  "description": "Official local-first widgets maintained by SnapTab.",
+  "description": "Official SnapTab widgets hosted as sandboxed web apps with full custom UI and settings.",
   "homepage": "https://github.com/aakiliqbal/snapTab-widgets",
   "updatedAt": "2026-12-24T00:00:00Z",
   "widgets": [
     {
       "id": "dateTime",
       "name": "Date & Time",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "SnapTab",
       "category": "time",
-      "description": "Live digital, vertical, and day-progress clock with timezone, custom colors, and date formatting.",
+      "description": "Digital, 3-card vertical, and day-progress clock with responsive scaling, timezone, and 60-color palette.",
       "manifestUrl": "./widgets/date-time/manifest.json",
-      "runtime": "declarative",
+      "runtime": "iframe",
       "tags": ["clock", "date", "time", "timezone"]
     },
     {
       "id": "weather",
       "name": "Weather",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "SnapTab",
       "category": "weather",
-      "description": "Current weather conditions powered by Open-Meteo with local caching and customizable metrics.",
+      "description": "Current weather conditions with city search, day/night icons, responsive scaling, and local caching.",
       "manifestUrl": "./widgets/weather/manifest.json",
-      "runtime": "declarative",
+      "runtime": "iframe",
       "tags": ["weather", "forecast", "temperature", "open-meteo"],
       "permissions": {
         "storage": true,
-        "networkOrigins": ["https://api.open-meteo.com"]
+        "networkOrigins": [
+          "https://api.open-meteo.com",
+          "https://geocoding-api.open-meteo.com"
+        ]
       }
     },
     {
       "id": "rss",
       "name": "Snap Feed (RSS)",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "author": "SnapTab",
       "category": "news",
-      "description": "Subscribe to RSS and Atom feeds with local caching and explicit per-site permission checks.",
+      "description": "RSS/Atom feed reader with favicons, thumbnails, feed filters, status checks, and OPML import/export.",
       "manifestUrl": "./widgets/rss/manifest.json",
-      "runtime": "declarative",
-      "tags": ["rss", "atom", "news", "feed"],
+      "runtime": "iframe",
+      "tags": ["rss", "atom", "news", "feed", "opml"],
       "permissions": {
         "storage": true,
         "userDefinedOrigins": true

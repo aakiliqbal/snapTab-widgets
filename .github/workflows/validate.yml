@@ -1,0 +1,36 @@
+name: Validate Widget Catalog
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate index and manifests
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const index = JSON.parse(fs.readFileSync("index.json", "utf8"));
+            if (index.schemaVersion !== 1 || !Array.isArray(index.widgets)) {
+              throw new Error("Invalid index.json");
+            }
+            for (const entry of index.widgets) {
+              const manifestPath = path.resolve(entry.manifestUrl);
+              const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+              if (manifest.schemaVersion !== 1 || manifest.id !== entry.id) {
+                throw new Error("Invalid manifest: " + entry.id);
+              }
+              if (["search", "shortcutGrid"].includes(manifest.id)) {
+                throw new Error("Reserved core widget id: " + manifest.id);
+              }
+              console.log("OK:", manifest.id, "v" + manifest.version, "(" + manifest.runtime + ")");
+            }
+          '

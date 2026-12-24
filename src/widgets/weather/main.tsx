@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState, type FormEvent } from "react";
+import { StrictMode, useEffect, useRef, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AlertTriangle,
@@ -91,10 +91,27 @@ function round(value: number | undefined, digits = 0) {
   return Math.round(value * m) / m;
 }
 
-async function fetchWeather(client: SnapTabClient, settings: WeatherSettings): Promise<WeatherSnapshot> {
-  const cacheKey = `weather:${settings.latitude.toFixed(3)}:${settings.longitude.toFixed(3)}:${settings.units}`;
-  const cached = await client.storage.get<WeatherSnapshot>(cacheKey).catch(() => undefined);
-  if (cached && Date.now() - cached.fetchedAt < settings.refreshMinutes * 60_000) {
+function getWeatherCacheKey(settings: WeatherSettings): string {
+  return `weather:${settings.latitude.toFixed(3)}:${settings.longitude.toFixed(3)}:${settings.units}`;
+}
+
+function readCachedWeather(storageSnapshot: Record<string, unknown>, settings: WeatherSettings): WeatherSnapshot | null {
+  const raw = storageSnapshot[getWeatherCacheKey(settings)];
+  if (!raw || typeof raw !== "object" || typeof (raw as WeatherSnapshot).fetchedAt !== "number") {
+    return null;
+  }
+  return { ...(raw as WeatherSnapshot), locationName: settings.locationName };
+}
+
+async function fetchWeather(
+  client: SnapTabClient,
+  settings: WeatherSettings,
+  seedCache: WeatherSnapshot | null,
+  forceRefresh = false
+): Promise<WeatherSnapshot> {
+  const cacheKey = getWeatherCacheKey(settings);
+  const cached = seedCache ?? (await client.storage.get<WeatherSnapshot>(cacheKey).catch(() => undefined)) ?? null;
+  if (!forceRefresh && cached && Date.now() - cached.fetchedAt < settings.refreshMinutes * 60_000) {
     return { ...cached, locationName: settings.locationName };
   }
 
@@ -197,31 +214,59 @@ function getWeatherIcon(snapshot: WeatherSnapshot): LucideIcon {
   return icons[snapshot.condition.tone];
 }
 
-function WeatherWidget({ client, settings, ready }: { client: SnapTabClient; settings: WeatherSettings; ready: boolean }) {
+function WeatherWidget({
+  client,
+  settings,
+  ready,
+  storageSnapshot
+}: {
+  client: SnapTabClient;
+  settings: WeatherSettings;
+  ready: boolean;
+  storageSnapshot: Record<string, unknown>;
+}) {
   const [status, setStatus] = useState<
     { type: "loading" } | { type: "ready"; snapshot: WeatherSnapshot } | { type: "error"; message: string }
   >({ type: "loading" });
   const [nonce, setNonce] = useState(0);
+  const cacheMapRef = useRef<Record<string, unknown>>({});
 
   useEffect(() => {
     if (!ready) return;
     let active = true;
-    setStatus({ type: "loading" });
+    const forceRefresh = nonce > 0;
+    const cacheSource = { ...storageSnapshot, ...cacheMapRef.current };
+    const cached = readCachedWeather(cacheSource, settings);
 
-    fetchWeather(client, settings)
+    if (cached) {
+      setStatus({ type: "ready", snapshot: cached });
+      if (!forceRefresh && Date.now() - cached.fetchedAt < settings.refreshMinutes * 60_000) {
+        return;
+      }
+    } else {
+      // Only show the spinner when we truly have nothing cached/displayed yet.
+      setStatus((curr) => (curr.type === "ready" ? curr : { type: "loading" }));
+    }
+
+    fetchWeather(client, settings, cached, forceRefresh)
       .then((snapshot) => {
-        if (active) setStatus({ type: "ready", snapshot });
+        if (!active) return;
+        cacheMapRef.current[getWeatherCacheKey(settings)] = snapshot;
+        setStatus({ type: "ready", snapshot });
       })
       .catch((error: unknown) => {
-        if (active) {
-          setStatus({ type: "error", message: error instanceof Error ? error.message : "Weather unavailable." });
-        }
+        if (!active) return;
+        setStatus((curr) =>
+          curr.type === "ready"
+            ? curr
+            : { type: "error", message: error instanceof Error ? error.message : "Weather unavailable." }
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [client, ready, settings.latitude, settings.longitude, settings.units, settings.locationName, settings.refreshMinutes, nonce]);
+  }, [client, ready, storageSnapshot, settings.latitude, settings.longitude, settings.units, settings.locationName, settings.refreshMinutes, nonce]);
 
   if (status.type === "loading") {
     return (
@@ -326,11 +371,16 @@ function WeatherSettingsPanel({
     setLocationDraft(settings.locationName);
   }, [settings.locationName]);
 
-  async function saveLocation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveLocation(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    const query = locationDraft.trim();
+    if (!query) {
+      setLocationStatus("Enter a location.");
+      return;
+    }
     setLocationStatus("Searching...");
     try {
-      const result = await resolveLocation(client, locationDraft);
+      const result = await resolveLocation(client, query);
       updateSettings({
         locationName: result.name,
         latitude: result.latitude,
@@ -350,7 +400,7 @@ function WeatherSettingsPanel({
           <span>Location</span>
           <input onChange={(e) => setLocationDraft(e.target.value)} placeholder="London" type="text" value={locationDraft} />
         </label>
-        <button type="submit">Find location</button>
+        <button onClick={() => void saveLocation()} type="button">Find location</button>
         {locationStatus ? <p>{locationStatus}</p> : null}
       </form>
 
@@ -406,11 +456,11 @@ function WeatherSettingsPanel({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <WidgetShell defaults={defaultSettings}>
-      {({ settings, updateSettings, mode, client, ready }) =>
+      {({ settings, updateSettings, mode, client, ready, storageSnapshot }) =>
         mode === "settings" ? (
           <WeatherSettingsPanel client={client} settings={settings} updateSettings={updateSettings} />
         ) : (
-          <WeatherWidget client={client} ready={ready} settings={settings} />
+          <WeatherWidget client={client} ready={ready} settings={settings} storageSnapshot={storageSnapshot} />
         )
       }
     </WidgetShell>

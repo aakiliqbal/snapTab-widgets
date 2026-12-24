@@ -77,7 +77,8 @@ const clockColorPalette = [
 function DateTimeWidget({ settings }: { settings: DateTimeSettings }) {
   const now = useCurrentDate(settings);
   const timeParts = getTimeParts(now, settings);
-  const dateText = getDateText(now, settings);
+  const dateParts = getDateParts(now, settings);
+  const dateText = [dateParts.weekday, dateParts.date].filter(Boolean).join(", ");
   const weekText = settings.showWeekNumber ? `Week ${getIsoWeekNumber(now, settings.timezone)}` : null;
 
   return (
@@ -98,18 +99,22 @@ function DateTimeWidget({ settings }: { settings: DateTimeSettings }) {
         </div>
       ) : settings.clockMode === "verticalClock" ? (
         <div className="date-time-vertical" aria-label={timeParts.accessibleLabel}>
-          <strong style={{ color: settings.hourColor }}>
+          <strong className="date-time-vertical-hour" style={{ color: settings.hourColor }}>
             <span className="date-time-vertical-digit">{timeParts.hour}</span>
           </strong>
-          <strong style={{ color: settings.minuteColor }}>
+          <strong className="date-time-vertical-minute" style={{ color: settings.minuteColor }}>
             <span className="date-time-vertical-digit">{timeParts.minute}</span>
           </strong>
-          {settings.showSeconds ? (
-            <strong style={{ color: settings.secondColor }}>
-              <span className="date-time-vertical-digit">{timeParts.second}</span>
-            </strong>
+          {settings.showSeconds || timeParts.period ? (
+            <div className="date-time-vertical-sub">
+              {settings.showSeconds ? (
+                <span className="date-time-vertical-seconds" style={{ color: settings.secondColor }}>
+                  {timeParts.second}
+                </span>
+              ) : null}
+              {timeParts.period ? <span className="date-time-vertical-period">{timeParts.period}</span> : null}
+            </div>
           ) : null}
-          {timeParts.period ? <span>{timeParts.period}</span> : null}
         </div>
       ) : (
         <div className="date-time-digital" aria-label={timeParts.accessibleLabel}>
@@ -130,7 +135,14 @@ function DateTimeWidget({ settings }: { settings: DateTimeSettings }) {
 
       {settings.dateMode !== "hidden" ? (
         <div className="date-time-date-group">
-          <span>{dateText}</span>
+          {settings.clockMode === "verticalClock" ? (
+            <>
+              {dateParts.weekday ? <span className="date-time-weekday">{dateParts.weekday}</span> : null}
+              {dateParts.date ? <span className="date-time-date-line">{dateParts.date}</span> : null}
+            </>
+          ) : (
+            <span>{dateText}</span>
+          )}
           {weekText ? <small>{weekText}</small> : null}
         </div>
       ) : null}
@@ -355,22 +367,28 @@ function getTimeParts(now: Date, settings: DateTimeSettings) {
   };
 }
 
-function getDateText(now: Date, settings: DateTimeSettings) {
+function getDateParts(now: Date, settings: DateTimeSettings): { weekday: string | null; date: string } {
   const timeZone = safeTz(settings.timezone);
+  const weekday = settings.showWeekday ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone }).format(now) : null;
   if (settings.dateMode === "short") {
     const parts = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "numeric", year: "numeric", timeZone }).formatToParts(now);
     const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
     const pad = (v: string) => (settings.padDate && v.length === 1 ? `0${v}` : v);
-    return orderDateParts(settings.dateOrder, { day: pad(get("day")), month: pad(get("month")), year: get("year") }).join(
-      separators[settings.shortSeparator]
-    );
+    return {
+      weekday,
+      date: orderDateParts(settings.dateOrder, { day: pad(get("day")), month: pad(get("month")), year: get("year") }).join(
+        separators[settings.shortSeparator]
+      )
+    };
   }
-  const weekday = settings.showWeekday ? new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone }).format(now) : null;
   const dayVal = new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone }).format(now);
   const day = settings.showOrdinalDay ? ordinal(Number(dayVal)) : dayVal;
   const month = new Intl.DateTimeFormat("en-US", { month: "long", timeZone }).format(now);
   const year = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone }).format(now);
-  return [weekday, orderDateParts(settings.dateOrder, { day, month, year }).join(" ")].filter(Boolean).join(", ");
+  return {
+    weekday,
+    date: orderDateParts(settings.dateOrder, { day, month, year }).join(" ")
+  };
 }
 
 function orderDateParts(order: DateTimeDateOrder, p: { day: string; month: string; year: string }) {

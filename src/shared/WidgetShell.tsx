@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createSnapTabWidgetClient, type SnapTabInitContext } from "../sdk/snaptab-widget-sdk";
 
 export type SnapTabClient = ReturnType<typeof createSnapTabWidgetClient>;
@@ -27,12 +27,15 @@ export function WidgetShell<TSettings extends Record<string, unknown>>({
     mode: "widget" | "settings";
     client: SnapTabClient;
     ready: boolean;
+    storageSnapshot: Record<string, unknown>;
   }) => ReactNode;
 }) {
   const client = getSnapTabClient();
   const mode = isSettingsMode() ? "settings" : "widget";
   const [settings, setSettings] = useState<TSettings>(defaults);
+  const [storageSnapshot, setStorageSnapshot] = useState<Record<string, unknown>>({});
   const [ready, setReady] = useState(false);
+  const lastSettingsJsonRef = useRef<string | null>(null);
 
   useEffect(() => {
     document.body.classList.add(mode === "settings" ? "mode-settings" : "mode-widget");
@@ -40,12 +43,21 @@ export function WidgetShell<TSettings extends Record<string, unknown>>({
 
     void client.ready.then((ctx: SnapTabInitContext) => {
       if (!mounted) return;
-      setSettings({ ...defaults, ...(ctx.settings as Partial<TSettings>) });
+      const merged = { ...defaults, ...(ctx.settings as Partial<TSettings>) };
+      lastSettingsJsonRef.current = JSON.stringify(merged);
+      setStorageSnapshot(ctx.storageSnapshot ?? {});
+      setSettings(merged);
       setReady(true);
     });
 
     const unsub = client.onSettingsChange((next) => {
-      setSettings({ ...defaults, ...(next as Partial<TSettings>) });
+      const merged = { ...defaults, ...(next as Partial<TSettings>) };
+      const nextJson = JSON.stringify(merged);
+      if (nextJson === lastSettingsJsonRef.current) {
+        return;
+      }
+      lastSettingsJsonRef.current = nextJson;
+      setSettings(merged);
     });
 
     return () => {
@@ -73,9 +85,13 @@ export function WidgetShell<TSettings extends Record<string, unknown>>({
   }, [client, mode, settings]);
 
   function updateSettings(patch: Partial<TSettings>) {
-    setSettings((current) => ({ ...current, ...patch }));
+    setSettings((current) => {
+      const merged = { ...current, ...patch };
+      lastSettingsJsonRef.current = JSON.stringify(merged);
+      return merged;
+    });
     client.updateSettings(patch as Record<string, unknown>);
   }
 
-  return <>{children({ settings, updateSettings, mode, client, ready })}</>;
+  return <>{children({ settings, updateSettings, mode, client, ready, storageSnapshot })}</>;
 }

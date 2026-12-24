@@ -85,7 +85,61 @@ function RssItemVisual({ displayMode, feedUrl, item }: { displayMode: RssDisplay
   );
 }
 
-function RssWidget({ client, settings, ready }: { client: SnapTabClient; settings: RssSettings; ready: boolean }) {
+function getItemTime(item: SnapTabFeedItem): number {
+  const parsed = item.publishedAt ? Date.parse(item.publishedAt) : NaN;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function readCachedFeeds(
+  storageSnapshot: Record<string, unknown>,
+  activeFeeds: RssFeed[],
+  settings: RssSettings
+): { items: SnapTabFeedItem[]; allFresh: boolean } {
+  const ttlMs = Math.max(1, settings.refreshMinutes) * 60_000;
+  const maxPerFeed = settings.feedMode === "selected" ? settings.maxItems : settings.maxItemsPerFeed;
+  let allFresh = activeFeeds.length > 0;
+  const perFeedLimited: SnapTabFeedItem[] = [];
+
+  for (const feed of activeFeeds) {
+    const raw = storageSnapshot[`feedCache:${feed.url}`] as { fetchedAt?: number; items?: SnapTabFeedItem[] } | undefined;
+    if (!raw || typeof raw.fetchedAt !== "number" || !Array.isArray(raw.items)) {
+      allFresh = false;
+      continue;
+    }
+    if (Date.now() - raw.fetchedAt >= ttlMs) {
+      allFresh = false;
+    }
+    const items = raw.items
+      .map((item) => ({ ...item, feedId: feed.id, feedTitle: feed.title }))
+      .sort((a, b) => getItemTime(b) - getItemTime(a))
+      .slice(0, maxPerFeed);
+    perFeedLimited.push(...items);
+  }
+
+  const seen = new Set<string>();
+  const deduped: SnapTabFeedItem[] = [];
+  for (const item of perFeedLimited.sort((a, b) => getItemTime(b) - getItemTime(a))) {
+    const key = item.link || item.id || item.title;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    deduped.push(item);
+    if (deduped.length >= settings.maxItems) break;
+  }
+
+  return { items: deduped, allFresh };
+}
+
+function RssWidget({
+  client,
+  settings,
+  ready,
+  storageSnapshot
+}: {
+  client: SnapTabClient;
+  settings: RssSettings;
+  ready: boolean;
+  storageSnapshot: Record<string, unknown>;
+}) {
   const [status, setStatus] = useState<
     | { type: "empty" }
     | { type: "loading" }
@@ -95,6 +149,9 @@ function RssWidget({ client, settings, ready }: { client: SnapTabClient; setting
   const [nonce, setNonce] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const forceRefreshRef = useRef(false);
+  const activeFeeds = getActiveFeeds(settings);
+  // Depend on serialized feed list instead of array reference so unrelated updates never reset state.
+  const activeFeedsKey = JSON.stringify(activeFeeds.map((f) => [f.id, f.title, f.url]));
 
   function refreshFeeds() {
     forceRefreshRef.current = true;
@@ -113,13 +170,23 @@ function RssWidget({ client, settings, ready }: { client: SnapTabClient; setting
     let active = true;
     const forceRefresh = forceRefreshRef.current;
     forceRefreshRef.current = false;
-    setStatus((curr) => (curr.type === "ready" && forceRefresh ? curr : { type: "loading" }));
 
-    const activeFeeds = getActiveFeeds(settings);
     if (activeFeeds.length === 0) {
       setIsRefreshing(false);
       setStatus({ type: "ready", items: [], failures: [] });
       return;
+    }
+
+    const cached = readCachedFeeds(storageSnapshot, activeFeeds, settings);
+    if (cached.items.length > 0 && !forceRefresh) {
+      setStatus({ type: "ready", items: cached.items, failures: [] });
+      if (cached.allFresh) {
+        setIsRefreshing(false);
+        return;
+      }
+      setIsRefreshing(true);
+    } else {
+      setStatus((curr) => (curr.type === "ready" ? curr : { type: "loading" }));
     }
 
     client.feeds
@@ -133,7 +200,7 @@ function RssWidget({ client, settings, ready }: { client: SnapTabClient; setting
         if (!active) return;
         setIsRefreshing(false);
         if (result.items.length === 0 && result.failures.length > 0) {
-          setStatus({ type: "error", failures: result.failures });
+          setStatus((curr) => (curr.type === "ready" && curr.items.length > 0 ? { ...curr, failures: result.failures } : { type: "error", failures: result.failures }));
           return;
         }
         setStatus({ type: "ready", items: result.items, failures: result.failures });
@@ -141,16 +208,20 @@ function RssWidget({ client, settings, ready }: { client: SnapTabClient; setting
       .catch((error: unknown) => {
         if (!active) return;
         setIsRefreshing(false);
-        setStatus({
-          type: "error",
-          failures: [{ feedId: "rss", title: "Snap Feed", message: error instanceof Error ? error.message : "Snap Feed unavailable." }]
-        });
+        setStatus((curr) =>
+          curr.type === "ready" && curr.items.length > 0
+            ? curr
+            : {
+                type: "error",
+                failures: [{ feedId: "rss", title: "Snap Feed", message: error instanceof Error ? error.message : "Snap Feed unavailable." }]
+              }
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [client, ready, settings.feeds, settings.feedMode, settings.selectedFeedId, settings.maxItems, settings.maxItemsPerFeed, settings.refreshMinutes, nonce]);
+  }, [client, ready, storageSnapshot, settings.feeds.length, activeFeedsKey, settings.feedMode, settings.selectedFeedId, settings.maxItems, settings.maxItemsPerFeed, settings.refreshMinutes, nonce]);
 
   if (status.type === "empty") {
     return (
@@ -328,8 +399,8 @@ function RssSettingsPanel({
     setMessage(`${results.filter((r) => r.result.ok).length} of ${feeds.length} feed${feeds.length === 1 ? "" : "s"} reachable.`);
   }
 
-  function addFeed(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function addFeed(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     const url = normalizeFeedUrl(feedUrl);
     if (!url) {
       setMessage("Enter a valid RSS URL.");
@@ -412,7 +483,7 @@ function RssSettingsPanel({
           <span>Title</span>
           <input onChange={(e) => setFeedTitle(e.target.value)} placeholder="Optional" type="text" value={feedTitle} />
         </label>
-        <button type="submit">Add feed</button>
+        <button onClick={() => addFeed()} type="button">Add feed</button>
         {message ? <p>{message}</p> : null}
       </form>
 
@@ -514,11 +585,11 @@ function RssSettingsPanel({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <WidgetShell defaults={defaultSettings}>
-      {({ settings, updateSettings, mode, client, ready }) =>
+      {({ settings, updateSettings, mode, client, ready, storageSnapshot }) =>
         mode === "settings" ? (
           <RssSettingsPanel client={client} settings={settings} updateSettings={updateSettings} />
         ) : (
-          <RssWidget client={client} ready={ready} settings={settings} />
+          <RssWidget client={client} ready={ready} settings={settings} storageSnapshot={storageSnapshot} />
         )
       }
     </WidgetShell>

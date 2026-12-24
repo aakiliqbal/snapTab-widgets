@@ -1,0 +1,157 @@
+{
+  "schemaVersion": 1,
+  "id": "weather",
+  "name": "Weather",
+  "description": "Current weather conditions powered by Open-Meteo with local caching and customizable metrics.",
+  "version": "1.0.0",
+  "author": "SnapTab",
+  "category": "weather",
+  "runtime": "declarative",
+  "tags": ["weather", "forecast", "temperature", "open-meteo"],
+  "placement": {
+    "defaultSize": { "width": 7, "height": 4 },
+    "minSize": { "width": 4, "height": 2 },
+    "resizeAxis": "both",
+    "defaultAnchor": "bottom-left",
+    "defaultZIndex": 8
+  },
+  "visualDefaults": {
+    "showBackground": true,
+    "backgroundColor": "#0f172a",
+    "backgroundOpacity": 26,
+    "showBorder": false,
+    "borderColor": "#ffffff",
+    "borderOpacity": 18,
+    "radius": 22,
+    "shadow": 18,
+    "padding": 12
+  },
+  "permissions": {
+    "storage": true,
+    "networkOrigins": ["https://api.open-meteo.com"]
+  },
+  "settingsSchema": [
+    { "key": "locationName", "label": "Location label", "type": "text", "defaultValue": "London", "placeholder": "London" },
+    { "key": "latitude", "label": "Latitude", "type": "number", "defaultValue": 51.5072, "min": -90, "max": 90 },
+    { "key": "longitude", "label": "Longitude", "type": "number", "defaultValue": -0.1276, "min": -180, "max": 180 },
+    {
+      "key": "units",
+      "label": "Units",
+      "type": "select",
+      "defaultValue": "celsius",
+      "options": [
+        { "label": "Celsius (°C)", "value": "celsius" },
+        { "label": "Fahrenheit (°F)", "value": "fahrenheit" }
+      ]
+    },
+    {
+      "key": "displayMode",
+      "label": "Display mode",
+      "type": "select",
+      "defaultValue": "expanded",
+      "options": [
+        { "label": "Compact", "value": "compact" },
+        { "label": "Standard", "value": "standard" },
+        { "label": "Expanded", "value": "expanded" }
+      ]
+    },
+    { "key": "showFeelsLike", "label": "Feels like", "type": "toggle", "defaultValue": true },
+    { "key": "showHumidity", "label": "Humidity", "type": "toggle", "defaultValue": true },
+    { "key": "showWind", "label": "Wind", "type": "toggle", "defaultValue": true },
+    { "key": "showPrecipitation", "label": "Precipitation", "type": "toggle", "defaultValue": true },
+    { "key": "refreshMinutes", "label": "Refresh interval", "type": "range", "defaultValue": 10, "min": 5, "max": 120, "suffix": "m" }
+  ],
+  "entry": {
+    "inlineTemplate": {
+      "schemaVersion": 1,
+      "loadingMessage": "Loading weather...",
+      "errorTitle": "Weather unavailable",
+      "sources": [
+        {
+          "type": "httpJson",
+          "id": "weather",
+          "url": "https://api.open-meteo.com/v1/forecast",
+          "queryParams": {
+            "latitude": "{{settings.latitude}}",
+            "longitude": "{{settings.longitude}}",
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day",
+            "timezone": "auto"
+          },
+          "refreshMinutesSetting": "refreshMinutes",
+          "transform": "openMeteoCurrent"
+        }
+      ],
+      "root": {
+        "type": "stack",
+        "style": { "gap": 10, "align": "stretch" },
+        "children": [
+          {
+            "type": "row",
+            "style": { "justify": "between", "align": "center" },
+            "children": [
+              {
+                "type": "row",
+                "style": { "gap": 6, "align": "center" },
+                "children": [
+                  { "type": "icon", "name": "map-pin", "size": 14, "style": { "tone": "accent" } },
+                  { "type": "text", "value": "{{weather.locationName}}", "style": { "fontSize": "sm", "fontWeight": "bold" } }
+                ]
+              },
+              { "type": "button", "action": "refresh", "icon": "refresh", "label": "" }
+            ]
+          },
+          {
+            "type": "row",
+            "style": { "gap": 12, "align": "center" },
+            "children": [
+              { "type": "icon", "name": "{{weather.conditionIcon}}", "size": 34, "style": { "tone": "accent" } },
+              {
+                "type": "stack",
+                "style": { "gap": 2 },
+                "children": [
+                  { "type": "text", "value": "{{weather.temperature}}", "style": { "fontSize": "2xl", "fontWeight": "black", "mono": true } },
+                  { "type": "text", "value": "{{weather.conditionLabel}}", "style": { "fontSize": "xs", "tone": "muted", "fontWeight": "semibold" } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "when": { "path": "settings.displayMode", "notEquals": "compact" },
+            "style": { "columns": 2, "gap": 6 },
+            "children": [
+              {
+                "type": "metric",
+                "when": { "path": "settings.showFeelsLike", "truthy": true },
+                "icon": "thermometer",
+                "label": "Feels like",
+                "value": "{{weather.feelsLike}}"
+              },
+              {
+                "type": "metric",
+                "when": { "path": "settings.showHumidity", "truthy": true },
+                "icon": "droplets",
+                "label": "Humidity",
+                "value": "{{weather.humidity}}"
+              },
+              {
+                "type": "metric",
+                "when": { "path": "settings.showWind", "truthy": true },
+                "icon": "wind",
+                "label": "Wind",
+                "value": "{{weather.wind}}"
+              },
+              {
+                "type": "metric",
+                "when": { "path": "settings.showPrecipitation", "truthy": true },
+                "icon": "umbrella",
+                "label": "Precipitation",
+                "value": "{{weather.precipitation}}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

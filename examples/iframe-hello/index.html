@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello SnapTab SDK</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 12px;
+        font-family: system-ui, -apple-system, sans-serif;
+        color: var(--theme-text, #f8fafc);
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      button {
+        align-self: flex-start;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.1);
+        color: inherit;
+        cursor: pointer;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <strong id="greeting">Connecting...</strong>
+    <span id="counter">Clicks: 0</span>
+    <button id="bump" type="button">Increment</button>
+    <script>
+      const PROTOCOL = "snaptab:widget:v1";
+      let count = 0;
+
+      function rpc(type, extra) {
+        const requestId = "req-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+        return new Promise((resolve) => {
+          function onReply(event) {
+            if (event.data && event.data.protocol === PROTOCOL && event.data.type === "RPC_RESPONSE" && event.data.requestId === requestId) {
+              window.removeEventListener("message", onReply);
+              resolve(event.data.result);
+            }
+          }
+          window.addEventListener("message", onReply);
+          window.parent.postMessage({ protocol: PROTOCOL, type, requestId, ...extra }, "*");
+        });
+      }
+
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || msg.protocol !== PROTOCOL) return;
+        if (msg.type === "INIT") {
+          document.getElementById("greeting").textContent = String(msg.payload.settings.greeting || "Hello!");
+          count = Number(msg.payload.storageSnapshot.count || 0);
+          document.getElementById("counter").textContent = "Clicks: " + count;
+        }
+        if (msg.type === "SETTINGS_CHANGED") {
+          document.getElementById("greeting").textContent = String(msg.settings.greeting || "Hello!");
+        }
+      });
+
+      document.getElementById("bump").addEventListener("click", async () => {
+        count += 1;
+        document.getElementById("counter").textContent = "Clicks: " + count;
+        await rpc("STORAGE_SET", { key: "count", value: count });
+      });
+
+      window.parent.postMessage({ protocol: PROTOCOL, type: "READY" }, "*");
+    </script>
+  </body>
+</html>

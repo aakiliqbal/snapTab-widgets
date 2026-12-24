@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "snaptab-official",
+  "name": "SnapTab Official Widgets",
+  "description": "Official local-first widgets maintained by SnapTab.",
+  "homepage": "https://github.com/aakiliqbal/snapTab-widgets",
+  "updatedAt": "2026-12-24T00:00:00Z",
+  "widgets": [
+    {
+      "id": "dateTime",
+      "name": "Date & Time",
+      "version": "1.0.0",
+      "author": "SnapTab",
+      "category": "time",
+      "description": "Live digital, vertical, and day-progress clock with timezone, custom colors, and date formatting.",
+      "manifestUrl": "./widgets/date-time/manifest.json",
+      "runtime": "declarative",
+      "tags": ["clock", "date", "time", "timezone"]
+    },
+    {
+      "id": "weather",
+      "name": "Weather",
+      "version": "1.0.0",
+      "author": "SnapTab",
+      "category": "weather",
+      "description": "Current weather conditions powered by Open-Meteo with local caching and customizable metrics.",
+      "manifestUrl": "./widgets/weather/manifest.json",
+      "runtime": "declarative",
+      "tags": ["weather", "forecast", "temperature", "open-meteo"],
+      "permissions": {
+        "storage": true,
+        "networkOrigins": ["https://api.open-meteo.com"]
+      }
+    },
+    {
+      "id": "rss",
+      "name": "Snap Feed (RSS)",
+      "version": "1.0.0",
+      "author": "SnapTab",
+      "category": "news",
+      "description": "Subscribe to RSS and Atom feeds with local caching and explicit per-site permission checks.",
+      "manifestUrl": "./widgets/rss/manifest.json",
+      "runtime": "declarative",
+      "tags": ["rss", "atom", "news", "feed"],
+      "permissions": {
+        "storage": true,
+        "userDefinedOrigins": true
+      }
+    }
+  ]
+}

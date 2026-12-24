@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "helloIframe",
+  "name": "Hello SDK (Example)",
+  "description": "Minimal example of a sandboxed third-party iframe widget using the SnapTab Widget SDK.",
+  "version": "1.0.0",
+  "author": "SnapTab",
+  "category": "utilities",
+  "runtime": "iframe",
+  "placement": {
+    "defaultSize": { "width": 5, "height": 3 },
+    "minSize": { "width": 3, "height": 2 },
+    "resizeAxis": "both",
+    "defaultAnchor": "bottom-right",
+    "defaultZIndex": 8
+  },
+  "visualDefaults": {
+    "showBackground": true,
+    "backgroundColor": "#0f172a",
+    "backgroundOpacity": 30,
+    "showBorder": false,
+    "borderColor": "#ffffff",
+    "borderOpacity": 18,
+    "radius": 20,
+    "shadow": 18,
+    "padding": 12
+  },
+  "permissions": {
+    "storage": true
+  },
+  "settingsSchema": [
+    { "key": "greeting", "label": "Greeting", "type": "text", "defaultValue": "Hello from SDK!" }
+  ],
+  "entry": {
+    "url": "https://aakiliqbal.github.io/snapTab-widgets/examples/iframe-hello/index.html"
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "id": "dateTime",
+  "name": "Date & Time",
+  "description": "Live digital, vertical, and day-progress clock with timezone, custom colors, and date formatting.",
+  "version": "1.0.0",
+  "author": "SnapTab",
+  "category": "time",
+  "runtime": "declarative",
+  "tags": ["clock", "date", "time", "timezone"],
+  "placement": {
+    "defaultSize": { "width": 7, "height": 3 },
+    "minSize": { "width": 3, "height": 2 },
+    "resizeAxis": "both",
+    "defaultAnchor": "top-left",
+    "defaultZIndex": 8
+  },
+  "visualDefaults": {
+    "showBackground": true,
+    "backgroundColor": "#0f172a",
+    "backgroundOpacity": 26,
+    "showBorder": false,
+    "borderColor": "#ffffff",
+    "borderOpacity": 18,
+    "radius": 24,
+    "shadow": 18,
+    "padding": 14
+  },
+  "permissions": {},
+  "settingsSchema": [
+    {
+      "key": "clockMode",
+      "label": "Clock mode",
+      "type": "select",
+      "defaultValue": "verticalClock",
+      "options": [
+        { "label": "Vertical clock", "value": "verticalClock" },
+        { "label": "Digital", "value": "digital" },
+        { "label": "Percentage complete", "value": "percentageComplete" }
+      ]
+    },
+    {
+      "key": "timeFormat",
+      "label": "Time format",
+      "type": "select",
+      "defaultValue": "twentyFourHour",
+      "options": [
+        { "label": "24 hour", "value": "twentyFourHour" },
+        { "label": "12 hour", "value": "twelveHour" }
+      ]
+    },
+    { "key": "showSeconds", "label": "Seconds", "type": "toggle", "defaultValue": true },
+    { "key": "padHour", "label": "Leading zero", "type": "toggle", "defaultValue": true },
+    { "key": "timezone", "label": "Timezone", "type": "timezone", "defaultValue": "auto" },
+    {
+      "key": "dateMode",
+      "label": "Date mode",
+      "type": "select",
+      "defaultValue": "long",
+      "options": [
+        { "label": "Long", "value": "long" },
+        { "label": "Short", "value": "short" },
+        { "label": "Hidden", "value": "hidden" }
+      ]
+    },
+    {
+      "key": "dateOrder",
+      "label": "Date order",
+      "type": "select",
+      "defaultValue": "DMY",
+      "options": [
+        { "label": "Day month year", "value": "DMY" },
+        { "label": "Month day year", "value": "MDY" },
+        { "label": "Year month day", "value": "YMD" }
+      ]
+    },
+    {
+      "key": "shortSeparator",
+      "label": "Separator",
+      "type": "select",
+      "defaultValue": "dots",
+      "when": { "field": "dateMode", "equals": "short" },
+      "options": [
+        { "label": "Dots", "value": "dots" },
+        { "label": "Dash", "value": "dash" },
+        { "label": "Slashes", "value": "slashes" },
+        { "label": "Spaces", "value": "gaps" }
+      ]
+    },
+    { "key": "showWeekday", "label": "Weekday", "type": "toggle", "defaultValue": true },
+    { "key": "showOrdinalDay", "label": "Ordinal day", "type": "toggle", "defaultValue": true },
+    { "key": "showWeekNumber", "label": "Week number", "type": "toggle", "defaultValue": false },
+    { "key": "padDate", "label": "Pad date", "type": "toggle", "defaultValue": true },
+    { "key": "hourColor", "label": "Hour colour", "type": "color", "defaultValue": "#f8fafc" },
+    { "key": "minuteColor", "label": "Minute colour", "type": "color", "defaultValue": "#7dd3fc" },
+    { "key": "secondColor", "label": "Second colour", "type": "color", "defaultValue": "#fde68a" }
+  ],
+  "entry": {
+    "inlineTemplate": {
+      "schemaVersion": 1,
+      "sources": [
+        {
+          "type": "clock",
+          "id": "clock",
+          "timezoneSetting": "timezone",
+          "timeFormatSetting": "timeFormat",
+          "showSecondsSetting": "showSeconds",
+          "padHourSetting": "padHour",
+          "dateModeSetting": "dateMode",
+          "dateOrderSetting": "dateOrder",
+          "shortSeparatorSetting": "shortSeparator",
+          "showWeekdaySetting": "showWeekday",
+          "showOrdinalDaySetting": "showOrdinalDay",
+          "showWeekNumberSetting": "showWeekNumber",
+          "padDateSetting": "padDate"
+        }
+      ],
+      "variants": [
+        {
+          "when": { "path": "settings.clockMode", "equals": "percentageComplete" },
+          "root": {
+            "type": "stack",
+            "style": { "gap": 8, "align": "stretch" },
+            "children": [
+              {
+                "type": "row",
+                "style": { "justify": "between", "align": "end" },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{clock.dayProgressLabel}}",
+                    "style": { "fontSize": "2xl", "fontWeight": "black", "mono": true, "colorPath": "settings.hourColor" }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{clock.fullTime}}",
+                    "style": { "fontSize": "xs", "fontWeight": "bold", "tone": "muted", "mono": true }
+                  }
+                ]
+              },
+              {
+                "type": "progress",
+                "valuePath": "clock.dayProgress",
+                "max": 100,
+                "label": "Day complete"
+              },
+              {
+                "type": "text",
+                "when": { "path": "clock.hasDate", "truthy": true },
+                "value": "{{clock.date}}",
+                "style": { "fontSize": "xs", "tone": "muted", "fontWeight": "semibold" }
+              }
+            ]
+          }
+        },
+        {
+          "when": { "path": "settings.clockMode", "equals": "digital" },
+          "root": {
+            "type": "stack",
+            "style": { "gap": 4, "align": "center" },
+            "children": [
+              {
+                "type": "row",
+                "style": { "gap": 4, "align": "end", "justify": "center" },
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "{{clock.hour}}",
+                    "style": { "fontSize": "display", "fontWeight": "black", "mono": true, "colorPath": "settings.hourColor" }
+                  },
+                  {
+                    "type": "text",
+                    "value": ":",
+                    "style": { "fontSize": "xl", "fontWeight": "bold", "tone": "muted" }
+                  },
+                  {
+                    "type": "text",
+                    "value": "{{clock.minute}}",
+                    "style": { "fontSize": "display", "fontWeight": "black", "mono": true, "colorPath": "settings.minuteColor" }
+                  },
+                  {
+                    "type": "text",
+                    "when": { "path": "clock.hasSeconds", "truthy": true },
+                    "value": ":{{clock.second}}",
+                    "style": { "fontSize": "lg", "fontWeight": "bold", "mono": true, "colorPath": "settings.secondColor" }
+                  },
+                  {
+                    "type": "text",
+                    "when": { "path": "clock.period", "truthy": true },
+                    "value": "{{clock.period}}",
+                    "style": { "fontSize": "xs", "fontWeight": "bold", "tone": "muted" }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "when": { "path": "clock.hasDate", "truthy": true },
+                "value": "{{clock.date}}",
+                "style": { "fontSize": "sm", "tone": "muted", "fontWeight": "semibold", "textAlign": "center" }
+              },
+              {
+                "type": "badge",
+                "when": { "path": "clock.hasWeek", "truthy": true },
+                "value": "{{clock.weekLabel}}",
+                "style": { "tone": "muted" }
+              }
+            ]
+          }
+        }
+      ],
+      "root": {
+        "type": "stack",
+        "style": { "gap": 2, "align": "center" },
+        "children": [
+          {
+            "type": "text",
+            "value": "{{clock.hour}}",
+            "style": { "fontSize": "2xl", "fontWeight": "black", "mono": true, "colorPath": "settings.hourColor" }
+          },
+          {
+            "type": "text",
+            "value": "{{clock.minute}}",
+            "style": { "fontSize": "2xl", "fontWeight": "black", "mono": true, "colorPath": "settings.minuteColor" }
+          },
+          {
+            "type": "text",
+            "when": { "path": "clock.hasSeconds", "truthy": true },
+            "value": "{{clock.second}}",
+            "style": { "fontSize": "lg", "fontWeight": "bold", "mono": true, "colorPath": "settings.secondColor" }
+          },
+          {
+            "type": "text",
+            "when": { "path": "clock.hasDate", "truthy": true },
+            "value": "{{clock.date}}",
+            "style": { "fontSize": "xs", "tone": "muted", "fontWeight": "semibold", "textAlign": "center" }
+          },
+          {
+            "type": "badge",
+            "when": { "path": "clock.hasWeek", "truthy": true },
+            "value": "{{clock.weekLabel}}",
+            "style": { "tone": "muted" }
+          }
+        ]
+      }
+    }
+  }
+}

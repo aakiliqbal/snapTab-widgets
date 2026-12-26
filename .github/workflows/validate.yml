@@ -13,24 +13,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Validate index and manifests
         run: |
           node -e '
             const fs = require("node:fs");
             const path = require("node:path");
+            const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}$/;
+            const categories = new Set(["time", "weather", "news", "productivity", "utilities", "other"]);
+            const anchors = new Set(["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right", "center"]);
             const index = JSON.parse(fs.readFileSync("index.json", "utf8"));
             if (index.schemaVersion !== 1 || !Array.isArray(index.widgets)) {
               throw new Error("Invalid index.json");
             }
+            const seen = new Set();
             for (const entry of index.widgets) {
+              if (!idPattern.test(entry.id)) throw new Error("Invalid widget id: " + entry.id);
+              if (["search", "shortcutGrid"].includes(entry.id)) throw new Error("Reserved core widget id: " + entry.id);
+              if (seen.has(entry.id)) throw new Error("Duplicate widget id: " + entry.id);
+              seen.add(entry.id);
               const manifestPath = path.resolve(entry.manifestUrl);
               const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
               if (manifest.schemaVersion !== 1 || manifest.id !== entry.id) {
                 throw new Error("Invalid manifest: " + entry.id);
               }
-              if (["search", "shortcutGrid"].includes(manifest.id)) {
-                throw new Error("Reserved core widget id: " + manifest.id);
+              if (manifest.version !== entry.version) {
+                throw new Error("Version mismatch for " + entry.id + ": index=" + entry.version + " manifest=" + manifest.version);
+              }
+              if (!categories.has(manifest.category)) throw new Error("Invalid category for " + entry.id + ": " + manifest.category);
+              if (manifest.placement?.defaultAnchor && !anchors.has(manifest.placement.defaultAnchor)) {
+                throw new Error("Invalid defaultAnchor for " + entry.id + ": " + manifest.placement.defaultAnchor);
               }
               console.log("OK:", manifest.id, "v" + manifest.version, "(" + manifest.runtime + ")");
             }
           '
+      - run: npm ci
+      - run: npm run build

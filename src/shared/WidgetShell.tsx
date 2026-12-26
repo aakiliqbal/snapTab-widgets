@@ -82,7 +82,7 @@ export function WidgetShell<TSettings extends Record<string, unknown>>({
     const observer = new ResizeObserver(report);
     observer.observe(document.body);
     return () => observer.disconnect();
-  }, [client, mode, settings]);
+  }, [client, mode]);
 
   function updateSettings(patch: Partial<TSettings>) {
     setSettings((current) => {

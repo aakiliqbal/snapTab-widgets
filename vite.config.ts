@@ -11,7 +11,9 @@ export default defineConfig({
       input: {
         dateTime: resolve(__dirname, "widgets/date-time/index.html"),
         weather: resolve(__dirname, "widgets/weather/index.html"),
-        rss: resolve(__dirname, "widgets/rss/index.html")
+        rss: resolve(__dirname, "widgets/rss/index.html"),
+        pomodoro: resolve(__dirname, "widgets/pomodoro/index.html"),
+        devPulse: resolve(__dirname, "widgets/dev-pulse/index.html")
       }
     }
   }

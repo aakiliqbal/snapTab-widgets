@@ -1,92 +1,121 @@
 .date-time-widget {
   container-type: size;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
-  align-content: center;
-  gap: clamp(8px, 5%, 14px);
+  justify-content: center;
+  gap: clamp(2px, 2.2cqh, 8px);
   color: var(--theme-text, #f8fafc);
+  overflow: hidden;
+  padding: 2px !important;
 }
 
 .date-time-digital {
   display: flex;
   min-width: 0;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
-  padding-inline-end: 0.16em;
+  column-gap: clamp(4px, 2cqw, 10px);
+  row-gap: 0;
 }
 
 .date-time-digital strong {
-  display: inline-block;
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
   color: var(--theme-text, #ffffff);
-  font-size: clamp(36px, min(20cqw, 46cqh), 116px);
+  font-size: clamp(18px, min(22cqw, 48cqh), 116px);
+  font-variant-numeric: tabular-nums;
   font-weight: 950;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.055em;
   line-height: 0.92;
-  padding-inline-end: 0.08em;
   white-space: nowrap;
+}
+
+.date-time-digital.has-seconds strong {
+  font-size: clamp(16px, min(16.5cqw, 46cqh), 108px);
 }
 
 .date-time-digital strong span {
   color: var(--theme-accent, #7dd3fc);
-  margin: 0 0.03em;
+  margin: 0 0.025em;
 }
 
 .date-time-digital strong .date-time-part {
   margin: 0;
 }
 
-.date-time-digital > span,
-.date-time-vertical > span {
+.date-time-period {
   color: var(--theme-muted-text, rgba(226, 232, 240, 0.78));
-  font-size: clamp(12px, min(4cqw, 10cqh), 22px);
-  font-weight: 950;
+  font-size: clamp(10px, min(5cqw, 12cqh), 22px);
+  font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
+/* Date block */
 .date-time-date-group {
   display: grid;
   min-width: 0;
-  gap: 3px;
+  gap: 2px;
+}
+
+.date-time-date-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 1px;
+  min-width: 0;
 }
 
 .date-time-date-group span {
-  overflow: hidden;
   color: var(--theme-muted-text, rgba(226, 232, 240, 0.82));
-  font-size: clamp(13px, min(4.4cqw, 10cqh), 24px);
-  font-weight: 850;
+  font-size: clamp(10px, min(5.2cqw, 11cqh), 22px);
+  font-weight: 800;
+  line-height: 1.18;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.date-time-date-row .date-time-weekday:not(:last-child)::after {
+  content: ",";
 }
 
 .date-time-date-group small {
   color: var(--theme-muted-text, rgba(226, 232, 240, 0.62));
-  font-size: clamp(12px, min(3.4cqw, 7cqh), 18px);
-  font-weight: 900;
+  font-size: clamp(9px, min(3.8cqw, 8cqh), 16px);
+  font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+/* Percentage complete mode */
 .date-time-percentage {
   display: grid;
-  gap: 4px;
+  min-width: 0;
+  gap: clamp(2px, 1.5cqh, 5px);
 }
 
 .date-time-percentage strong {
   color: var(--theme-text, #ffffff);
-  font-size: clamp(42px, min(22cqw, 48cqh), 124px);
+  font-size: clamp(20px, min(22cqw, 48cqh), 120px);
+  font-variant-numeric: tabular-nums;
   font-weight: 950;
-  letter-spacing: -0.08em;
+  letter-spacing: -0.07em;
   line-height: 0.92;
 }
 
 .date-time-progress-track {
   width: 100%;
-  height: 6px;
+  height: clamp(4px, 4cqh, 6px);
   overflow: hidden;
-  margin-top: 4px;
+  margin-top: 2px;
   border-radius: 999px;
   background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.14));
 }
@@ -99,18 +128,17 @@
 
 .date-time-percentage span {
   color: var(--theme-muted-text, rgba(226, 232, 240, 0.78));
-  font-size: clamp(12px, min(4cqw, 10cqh), 22px);
+  font-size: clamp(9.5px, min(5cqw, 11cqh), 20px);
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+/* One UI-inspired stacked vertical clock */
 .date-time-widget:has(.date-time-vertical) {
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 3cqh, 14px);
+  gap: clamp(3px, 2.8cqh, 12px);
   text-align: center;
 }
 
@@ -126,6 +154,10 @@
   font-family: ui-rounded, "SF Pro Rounded", "Inter", system-ui, -apple-system, sans-serif;
 }
 
+.date-time-vertical-sep {
+  display: none;
+}
+
 .date-time-vertical strong {
   display: block;
   width: 100%;
@@ -133,18 +165,18 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  font-size: clamp(28px, min(46cqw, 35cqh), 132px);
+  font-size: clamp(20px, min(46cqw, 33cqh), 132px);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.04em;
-  line-height: 0.85;
+  line-height: 0.86;
   padding: 0;
   text-align: center;
   text-shadow: 0 2px 16px rgba(0, 0, 0, 0.22);
 }
 
-.date-time-vertical:has(.date-time-vertical-sub) strong {
-  font-size: clamp(24px, min(42cqw, 29cqh), 116px);
+.date-time-vertical.has-sub strong {
+  font-size: clamp(18px, min(42cqw, 27cqh), 116px);
 }
 
 .date-time-vertical-digit {
@@ -160,12 +192,12 @@
   display: inline-flex;
   align-items: baseline;
   justify-content: center;
-  gap: clamp(5px, 2cqw, 10px);
-  margin-top: clamp(4px, 2cqh, 10px);
+  gap: clamp(4px, 2cqw, 10px);
+  margin-top: clamp(2px, 1.8cqh, 8px);
 }
 
 .date-time-vertical-seconds {
-  font-size: clamp(13px, min(14cqw, 11cqh), 32px);
+  font-size: clamp(11px, min(14cqw, 11cqh), 32px);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -175,7 +207,7 @@
 
 .date-time-vertical-period {
   color: var(--theme-muted-text, rgba(226, 232, 240, 0.78));
-  font-size: clamp(11px, min(9cqw, 7.5cqh), 20px);
+  font-size: clamp(9.5px, min(9cqw, 7.5cqh), 20px);
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1;
@@ -189,11 +221,21 @@
   gap: 2px;
 }
 
+.date-time-widget:has(.date-time-vertical) .date-time-date-row {
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.date-time-widget:has(.date-time-vertical) .date-time-date-row .date-time-weekday::after {
+  content: none;
+}
+
 .date-time-widget:has(.date-time-vertical) .date-time-date-group span {
-  font-size: clamp(11px, min(8cqw, 7cqh), 18px);
+  font-size: clamp(10px, min(8cqw, 7cqh), 18px);
   font-weight: 600;
   letter-spacing: 0.01em;
-  line-height: 1.2;
+  line-height: 1.18;
   color: var(--theme-muted-text, rgba(241, 245, 249, 0.86));
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.22);
 }
@@ -204,23 +246,237 @@
 }
 
 .date-time-widget:has(.date-time-vertical) .date-time-date-line {
-  font-size: clamp(10px, min(7cqw, 6cqh), 15px) !important;
+  font-size: clamp(9.5px, min(7cqw, 6cqh), 15px) !important;
   opacity: 0.85;
 }
 
 .date-time-widget:has(.date-time-vertical) .date-time-date-group small {
-  font-size: clamp(10px, min(6cqw, 5.5cqh), 14px);
+  font-size: clamp(9px, min(6cqw, 5.5cqh), 13px);
   font-weight: 700;
   letter-spacing: 0.08em;
+}
+
+/* ================================================================
+   Dynamic container-query adaptation across all resize ratios
+   ================================================================ */
+
+/* Narrow portrait / small column: keep Digital strictly horizontal (distinct from Vertical),
+   just scale cleanly and wrap date onto 2 centered lines so nothing clips */
+@container (max-width: 210px) and (min-height: 110px) {
+  .date-time-widget {
+    align-items: center;
+    text-align: center;
+  }
+
+  .date-time-digital {
+    justify-content: center;
+    flex-wrap: nowrap;
+    width: 100%;
+    column-gap: 3px;
+  }
+
+  .date-time-digital strong {
+    font-size: clamp(14px, min(21cqw, 34cqh), 52px);
+    line-height: 0.96;
+  }
+
+  .date-time-digital.has-seconds strong {
+    font-size: clamp(12px, min(15.5cqw, 30cqh), 40px);
+  }
+
+  .date-time-date-group {
+    justify-items: center;
+  }
+
+  .date-time-date-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+
+  .date-time-date-row .date-time-weekday::after {
+    content: none;
+  }
+
+  .date-time-date-group span {
+    text-align: center;
+    white-space: normal;
+  }
+
+  .date-time-percentage {
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+/* Short banner: auto-flip vertical clock into horizontal inline row so digits never clip */
+@container (max-height: 105px) {
+  .date-time-widget {
+    gap: 2px;
+  }
+
+  .date-time-widget:has(.date-time-vertical) {
+    gap: 2px;
+  }
+
+  .date-time-vertical {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    width: auto;
+    gap: 0.04em;
+  }
+
+  .date-time-vertical strong,
+  .date-time-vertical.has-sub strong {
+    display: inline-block;
+    width: auto;
+    font-size: clamp(18px, min(18cqw, 52cqh), 56px);
+    line-height: 0.94;
+  }
+
+  .date-time-vertical-sep {
+    display: inline-block;
+    color: var(--theme-accent, #7dd3fc);
+    font-size: clamp(16px, min(16cqw, 46cqh), 48px);
+    font-weight: 700;
+    line-height: 0.94;
+    margin: 0 0.04em;
+  }
+
+  .date-time-vertical-sub {
+    margin-top: 0;
+    margin-left: 6px;
+  }
+
+  .date-time-vertical-seconds {
+    font-size: clamp(11px, min(8cqw, 26cqh), 22px);
+  }
+
+  .date-time-vertical-period {
+    font-size: clamp(9px, min(6cqw, 20cqh), 16px);
+  }
+
+  .date-time-widget:has(.date-time-vertical) .date-time-date-row {
+    flex-direction: row;
+    column-gap: 0.3em;
+  }
+
+  .date-time-widget:has(.date-time-vertical) .date-time-date-row .date-time-weekday:not(:last-child)::after {
+    content: ",";
+  }
+
+  .date-time-date-group small {
+    display: none;
+  }
+
+  .date-time-percentage {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .date-time-percentage strong {
+    font-size: clamp(18px, min(16cqw, 58cqh), 48px);
+  }
+
+  .date-time-progress-track {
+    flex: 1 1 auto;
+    margin-top: 0;
+  }
+}
+
+/* Very short strip: keep primary time big and legible by hiding secondary date/period clutter */
+@container (max-height: 68px) {
+  .date-time-date-group,
+  .date-time-vertical-sub {
+    display: none !important;
+  }
+
+  .date-time-digital strong,
+  .date-time-digital.has-seconds strong {
+    font-size: clamp(18px, min(20cqw, 72cqh), 44px);
+  }
+
+  .date-time-vertical strong,
+  .date-time-vertical.has-sub strong {
+    font-size: clamp(18px, min(22cqw, 72cqh), 44px);
+  }
+}
+
+/* Very narrow card: drop week number & verbose date when width cannot fit */
+@container (max-width: 135px) {
+  .date-time-date-group small,
+  .date-time-date-line {
+    display: none;
+  }
+
+  .date-time-digital .date-time-sep-sec,
+  .date-time-digital .date-time-sec {
+    display: none;
+  }
+}
+
+/* ================================================================
+   Settings panel (grouped cards matching Weather / Pomodoro / Dev Pulse)
+   ================================================================ */
+
+.dt-settings {
+  gap: 12px;
+}
+
+.dt-settings-group {
+  display: grid;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--theme-settings-card-bg, rgba(255, 255, 255, 0.06));
+  padding: 10px 12px;
+}
+
+.dt-settings-group > label {
+  background: transparent;
+  border-radius: 10px;
+  padding: 4px 2px;
+}
+
+.dt-settings-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.dt-settings-heading {
+  color: var(--theme-text, #f8fafc);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 2px;
+}
+
+.dt-reset-btn {
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.16));
+  border-radius: 999px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.08));
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.85));
+  cursor: pointer;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  transition: background 140ms var(--ui-ease-out), color 140ms var(--ui-ease-out);
+}
+
+.dt-reset-btn:hover {
+  background: var(--theme-surface-hover, rgba(255, 255, 255, 0.16));
+  color: var(--theme-text, #ffffff);
 }
 
 .date-time-color-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  border-radius: 16px;
-  background: var(--theme-settings-card-bg, rgba(255, 255, 255, 0.06));
-  padding: 10px 12px;
+  padding: 2px 0 0;
 }
 
 .date-time-color-row > span {
@@ -230,26 +486,7 @@
   font-weight: 800;
 }
 
-.widget-context-menu .date-time-color-button {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-  padding: 8px 6px;
-}
-
-.widget-context-menu .date-time-color-button.active {
-  border-color: color-mix(in srgb, var(--theme-accent, #7dd3fc) 70%, transparent);
-  background: color-mix(in srgb, var(--theme-accent, #7dd3fc) 18%, rgba(255, 255, 255, 0.05));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-}
-
-.widget-context-menu .date-time-color-button:focus-visible {
+.date-time-color-button:focus-visible {
   outline: 2px solid var(--theme-accent, #7dd3fc);
   outline-offset: 2px;
 }

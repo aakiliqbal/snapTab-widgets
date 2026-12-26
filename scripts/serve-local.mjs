@@ -18,7 +18,9 @@ const MIME_TYPES = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
-  ".ico": "image/x-icon"
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg"
 };
 
 function send(res, status, contentType, body, cacheControl = "no-store") {
@@ -67,11 +69,21 @@ const server = http.createServer((req, res) => {
     const ext = path.extname(distFile);
     // Content-hashed Vite assets are safe to cache immutably so new tabs open instantaneously,
     // while HTML/catalog/manifests remain no-store to pick up local rebuilds immediately.
-    const cacheControl = safePath.startsWith("/assets/")
+    const cacheControl = safePath.startsWith("/assets/") || safePath.startsWith("/audio/")
       ? "public, max-age=31536000, immutable"
       : "no-store";
     send(res, 200, MIME_TYPES[ext] || "application/octet-stream", fs.readFileSync(distFile), cacheControl);
     return;
+  }
+
+  // Serve examples directly from rootDir when not copied into dist/.
+  if (safePath.startsWith("/examples/")) {
+    const exampleFile = path.join(rootDir, safePath);
+    if (fs.existsSync(exampleFile) && fs.statSync(exampleFile).isFile()) {
+      const ext = path.extname(exampleFile);
+      send(res, 200, MIME_TYPES[ext] || "application/octet-stream", fs.readFileSync(exampleFile));
+      return;
+    }
   }
 
   send(res, 404, "text/plain", `Not found: ${pathname}`);

@@ -4,29 +4,29 @@
   "name": "SnapTab Official Widgets",
   "description": "Official SnapTab widgets hosted as sandboxed web apps with full custom UI and settings.",
   "homepage": "https://github.com/aakiliqbal/snapTab-widgets",
-  "updatedAt": "2026-12-24T00:00:00Z",
+  "updatedAt": "2026-12-26T10:50:00Z",
   "widgets": [
     {
       "id": "dateTime",
       "name": "Date & Time",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": "SnapTab",
       "category": "time",
-      "description": "Digital, 3-card vertical, and day-progress clock with responsive scaling, timezone, and 60-color palette.",
+      "description": "9 animated clock styles (Digital, Vertical, Flip, Braun Analog, LCD 7-Segment, Roller, Rotating Dial, Vinyl, Day Progress) with timezone & 60-color palette.",
       "manifestUrl": "./widgets/date-time/manifest.json",
       "runtime": "iframe",
       "tags": ["clock", "date", "time", "timezone"]
     },
     {
       "id": "weather",
-      "name": "Weather",
-      "version": "2.0.0",
+      "name": "Weather (Breezy Styles)",
+      "version": "3.0.0",
       "author": "SnapTab",
       "category": "weather",
-      "description": "Current weather conditions with city search, day/night icons, responsive scaling, and local caching.",
+      "description": "10 Breezy Weather-inspired widgets (Material You Current & Forecast, Day, Day+Week, Clock+Weather, Hourly/Daily Trend curves, Minimal Text) with animated icons and full styling settings.",
       "manifestUrl": "./widgets/weather/manifest.json",
       "runtime": "iframe",
-      "tags": ["weather", "forecast", "temperature", "open-meteo"],
+      "tags": ["weather", "breezy", "material-you", "forecast", "trends", "open-meteo"],
       "permissions": {
         "storage": true,
         "networkOrigins": [
@@ -38,7 +38,7 @@
     {
       "id": "rss",
       "name": "Snap Feed (RSS)",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "author": "SnapTab",
       "category": "news",
       "description": "RSS/Atom feed reader with favicons, thumbnails, feed filters, status checks, and OPML import/export.",
@@ -48,6 +48,40 @@
       "permissions": {
         "storage": true,
         "userDefinedOrigins": true
+      }
+    },
+    {
+      "id": "pomodoro",
+      "name": "Pomodoro Focus",
+      "version": "1.0.0",
+      "author": "SnapTab",
+      "category": "productivity",
+      "description": "Animated Pomodoro timer with customizable intervals, 4 real Freesound ambient loops (rain, thunder, waves, fire), and built-in lofi radio.",
+      "manifestUrl": "./widgets/pomodoro/manifest.json",
+      "runtime": "iframe",
+      "tags": ["pomodoro", "timer", "focus", "ambient", "lofi", "radio"],
+      "permissions": {
+        "storage": true
+      }
+    },
+    {
+      "id": "devPulse",
+      "name": "Dev Pulse (GitHub & LeetCode)",
+      "version": "1.0.0",
+      "author": "SnapTab",
+      "category": "productivity",
+      "description": "Track GitHub contributions and LeetCode solved stats with streaks, difficulty bars, and an animated contribution snake that eats your activity grid.",
+      "manifestUrl": "./widgets/dev-pulse/manifest.json",
+      "runtime": "iframe",
+      "tags": ["github", "leetcode", "snake", "contributions", "coding", "stats"],
+      "permissions": {
+        "storage": true,
+        "networkOrigins": [
+          "https://api.github.com",
+          "https://github-contributions-api.jogruber.de",
+          "https://leetcode-stats.tashif.codes",
+          "https://leetcode-api-faisalshohag.vercel.app"
+        ]
       }
     }
   ]

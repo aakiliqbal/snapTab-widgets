@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "pomodoro",
+  "name": "Pomodoro Focus",
+  "description": "Animated Pomodoro timer with customizable intervals, 4 real Freesound ambient loops (rain, thunder, waves, fire), and built-in lofi radio.",
+  "version": "1.0.0",
+  "author": "SnapTab",
+  "category": "productivity",
+  "runtime": "iframe",
+  "tags": ["pomodoro", "timer", "focus", "ambient", "lofi", "radio"],
+  "placement": {
+    "defaultSize": { "width": 7, "height": 6 },
+    "minSize": { "width": 5, "height": 5 },
+    "resizeAxis": "both",
+    "defaultAnchor": "center",
+    "defaultZIndex": 8
+  },
+  "visualDefaults": {
+    "showBackground": true,
+    "backgroundColor": "#0f172a",
+    "backgroundOpacity": 32,
+    "showBorder": false,
+    "borderColor": "#ffffff",
+    "borderOpacity": 16,
+    "radius": 26,
+    "shadow": 20,
+    "padding": 14
+  },
+  "permissions": {
+    "storage": true
+  },
+  "settingsSchema": [],
+  "defaultSettings": {
+    "focusMinutes": 25,
+    "shortBreakMinutes": 5,
+    "longBreakMinutes": 15,
+    "sessionsBeforeLongBreak": 4,
+    "autoStartBreaks": false,
+    "autoStartFocus": false,
+    "playChime": true,
+    "syncAudioWithTimer": false,
+    "showPhaseTabs": true,
+    "showSoundBar": true,
+    "rainVolume": 50,
+    "thunderVolume": 40,
+    "wavesVolume": 45,
+    "fireVolume": 40,
+    "radioStationId": "codeRadio",
+    "customRadioUrl": "",
+    "radioVolume": 40
+  },
+  "entry": {
+    "url": "https://aakiliqbal.github.io/snapTab-widgets/widgets/pomodoro/index.html",
+    "settingsUrl": "https://aakiliqbal.github.io/snapTab-widgets/widgets/pomodoro/index.html?mode=settings"
+  }
+}

@@ -1,0 +1,650 @@
+.pomo-widget {
+  --pomo-accent: #fb923c;
+  --pomo-accent-soft: color-mix(in srgb, var(--pomo-accent) 18%, transparent);
+  --pomo-accent-ink: #1f130a;
+  --pomo-track: rgba(255, 255, 255, 0.11);
+  --pomo-tick: rgba(255, 255, 255, 0.22);
+  --pomo-tick-major: rgba(255, 255, 255, 0.42);
+
+  container-type: size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(6px, 2cqh, 12px);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  color: var(--theme-text, #f8fafc);
+  padding: clamp(10px, 4%, 16px) !important;
+  overflow: hidden;
+}
+
+.pomo-phase-focus {
+  --pomo-accent: #fb923c;
+  --pomo-accent-ink: #1f130a;
+}
+
+.pomo-phase-shortBreak {
+  --pomo-accent: #2dd4bf;
+  --pomo-accent-ink: #042f2e;
+}
+
+.pomo-phase-longBreak {
+  --pomo-accent: #818cf8;
+  --pomo-accent-ink: #1e1b4b;
+}
+
+:root[data-theme="light"] .pomo-widget {
+  --pomo-track: rgba(15, 23, 42, 0.12);
+  --pomo-tick: rgba(15, 23, 42, 0.16);
+  --pomo-tick-major: rgba(15, 23, 42, 0.34);
+}
+
+:root[data-theme="light"] .pomo-phase-focus {
+  --pomo-accent: #c2410c;
+  --pomo-accent-ink: #fff7ed;
+}
+
+:root[data-theme="light"] .pomo-phase-shortBreak {
+  --pomo-accent: #0f766e;
+  --pomo-accent-ink: #f0fdfa;
+}
+
+:root[data-theme="light"] .pomo-phase-longBreak {
+  --pomo-accent: #4338ca;
+  --pomo-accent-ink: #eef2ff;
+}
+
+/* Phase switcher pill bar */
+.pomo-phase-tabs {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.12));
+  flex: 0 0 auto;
+}
+
+.pomo-phase-tab {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.78));
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(10px, min(3.2cqw, 3.2cqh), 12.5px);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: clamp(4px, 1cqh, 6px) clamp(9px, 3cqw, 14px);
+  transition:
+    background 220ms var(--ui-ease-out),
+    color 220ms var(--ui-ease-out),
+    transform 140ms var(--ui-ease-out);
+}
+
+.pomo-phase-tab:hover:not(.active) {
+  color: var(--theme-text, #f8fafc);
+}
+
+.pomo-phase-tab.active {
+  background: var(--pomo-accent);
+  color: var(--pomo-accent-ink);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+.pomo-phase-tab:active {
+  transform: scale(0.95);
+}
+
+.pomo-phase-tab:focus-visible,
+.pomo-icon-btn:focus-visible,
+.pomo-play-btn:focus-visible,
+.pomo-sound-btn:focus-visible,
+.pomo-mini-btn:focus-visible,
+.pomo-settings-btn:focus-visible {
+  outline: 2px solid var(--pomo-accent);
+  outline-offset: 2px;
+}
+
+/* Dedicated clock container: owns its own size query so the dial always fits strictly inside its row */
+.pomo-clock-container {
+  container-type: size;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pomo-clock-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(96cqw, 96cqh);
+  height: min(96cqw, 96cqh);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.pomo-dial-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.pomo-ticks line.minor {
+  stroke: var(--pomo-tick);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.pomo-ticks line.major {
+  stroke: var(--pomo-tick-major);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pomo-ring-track {
+  fill: none;
+  stroke: var(--pomo-track);
+  stroke-width: 7;
+}
+
+.pomo-ring-progress {
+  fill: none;
+  stroke: var(--pomo-accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 280ms linear,
+    stroke 420ms var(--ui-ease-out);
+}
+
+.pomo-ring-tip {
+  fill: var(--pomo-accent);
+  stroke: var(--theme-text, #f8fafc);
+  stroke-width: 2;
+  transition: fill 420ms var(--ui-ease-out);
+}
+
+.pomo-widget.is-complete .pomo-clock-box {
+  animation: pomo-complete-pop 650ms var(--ui-ease-out);
+}
+
+.pomo-dial-center {
+  position: absolute;
+  inset: 17%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1px, 1.4cqh, 6px);
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pomo-phase-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.8));
+  font-size: clamp(8.5px, min(5cqw, 5.2cqh), 12.5px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pomo-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--pomo-accent);
+  opacity: 0.55;
+  transition: opacity 220ms var(--ui-ease-out), background 420ms var(--ui-ease-out);
+}
+
+.pomo-widget.is-running .pomo-status-dot {
+  opacity: 1;
+  animation: pomo-breathe 2.4s ease-in-out infinite;
+}
+
+.pomo-time {
+  color: var(--theme-text, #ffffff);
+  font-size: clamp(18px, min(21cqw, 22cqh), 58px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+
+.pomo-cycle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.pomo-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pomo-dot {
+  width: clamp(4px, min(2.6cqw, 2.8cqh), 7px);
+  height: clamp(4px, min(2.6cqw, 2.8cqh), 7px);
+  border-radius: 999px;
+  background: var(--pomo-track);
+  transition:
+    background 260ms var(--ui-ease-out),
+    transform 260ms var(--ui-ease-out);
+}
+
+.pomo-dot.filled {
+  background: var(--pomo-accent);
+  transform: scale(1.08);
+}
+
+.pomo-today {
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.72));
+  font-size: clamp(8.5px, min(4.2cqw, 4.4cqh), 11.5px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@container (max-height: 118px) {
+  .pomo-phase-caption,
+  .pomo-cycle-row {
+    display: none;
+  }
+}
+
+/* Primary timer controls row */
+.pomo-controls {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 3.6cqw, 16px);
+  flex: 0 0 auto;
+}
+
+.pomo-icon-btn {
+  display: grid;
+  place-items: center;
+  width: clamp(28px, min(10cqw, 9.5cqh), 40px);
+  height: clamp(28px, min(10cqw, 9.5cqh), 40px);
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.14));
+  border-radius: 999px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.08));
+  color: var(--theme-text, #f8fafc);
+  cursor: pointer;
+  transition:
+    background 160ms var(--ui-ease-out),
+    border-color 160ms var(--ui-ease-out),
+    transform 140ms var(--ui-ease-out);
+}
+
+.pomo-icon-btn:hover {
+  background: var(--theme-surface-hover, rgba(255, 255, 255, 0.16));
+}
+
+.pomo-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.pomo-icon-btn svg {
+  width: 46%;
+  height: 46%;
+}
+
+.pomo-play-btn {
+  display: grid;
+  place-items: center;
+  width: clamp(38px, min(13.5cqw, 12.5cqh), 54px);
+  height: clamp(38px, min(13.5cqw, 12.5cqh), 54px);
+  border: 0;
+  border-radius: 999px;
+  background: var(--pomo-accent);
+  color: var(--pomo-accent-ink);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition:
+    background 420ms var(--ui-ease-out),
+    color 420ms var(--ui-ease-out),
+    filter 160ms var(--ui-ease-out),
+    transform 140ms var(--ui-ease-out);
+}
+
+.pomo-play-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.pomo-play-btn:active {
+  transform: scale(0.93);
+}
+
+.pomo-play-btn svg {
+  width: 44%;
+  height: 44%;
+}
+
+.pomo-play-icon {
+  margin-left: 2px;
+}
+
+/* Ambient soundscapes + lofi radio dock */
+.pomo-audio-dock {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.pomo-sound-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3px, 1.3cqw, 6px);
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.pomo-sound-btn {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.06));
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.8));
+  cursor: pointer;
+  font: inherit;
+  font-size: clamp(9.5px, 2.7cqw, 11.5px);
+  font-weight: 700;
+  padding: clamp(5px, 1.2cqh, 7px) clamp(6px, 2cqw, 10px);
+  white-space: nowrap;
+  transition:
+    background 180ms var(--ui-ease-out),
+    border-color 180ms var(--ui-ease-out),
+    color 180ms var(--ui-ease-out),
+    transform 140ms var(--ui-ease-out);
+}
+
+.pomo-sound-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+.pomo-sound-btn:hover {
+  background: var(--theme-surface-hover, rgba(255, 255, 255, 0.13));
+  color: var(--theme-text, #f8fafc);
+}
+
+.pomo-sound-btn.active {
+  border-color: color-mix(in srgb, var(--pomo-accent) 55%, transparent);
+  background: var(--pomo-accent-soft);
+  color: var(--theme-text, #ffffff);
+}
+
+.pomo-sound-btn.active svg {
+  color: var(--pomo-accent);
+}
+
+.pomo-sound-btn:active,
+.pomo-mini-btn:active {
+  transform: scale(0.93);
+}
+
+.pomo-mini-btn {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.06));
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.8));
+  cursor: pointer;
+  transition:
+    background 180ms var(--ui-ease-out),
+    color 180ms var(--ui-ease-out),
+    transform 140ms var(--ui-ease-out);
+}
+
+.pomo-mini-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.pomo-mini-btn:hover,
+.pomo-mini-btn.active {
+  background: var(--theme-surface-hover, rgba(255, 255, 255, 0.14));
+  color: var(--theme-text, #ffffff);
+}
+
+/* Collapse sound text labels cleanly on narrower cards so all 5 sounds stay on one row */
+@container (max-width: 380px) {
+  .pomo-sound-btn span {
+    display: none;
+  }
+
+  .pomo-sound-btn {
+    width: 30px;
+    height: 28px;
+    padding: 0;
+  }
+}
+
+.pomo-audio-note,
+.pomo-eq-strip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 16px;
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.78));
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pomo-audio-note.error {
+  color: var(--theme-danger-text, #fecaca);
+}
+
+.pomo-audio-note button {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+}
+
+.pomo-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.pomo-eq-bars i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pomo-accent);
+  animation: pomo-eq 900ms ease-in-out infinite;
+}
+
+.pomo-eq-bars i:nth-child(2) { animation-delay: 140ms; height: 8px; }
+.pomo-eq-bars i:nth-child(3) { animation-delay: 280ms; height: 6px; }
+.pomo-eq-bars i:nth-child(4) { animation-delay: 420ms; height: 10px; }
+
+.pomo-eq-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inline collapsible mixer (bounded so it never crowds out the clock) */
+.pomo-mixer {
+  display: grid;
+  gap: 5px;
+  max-height: 36cqh;
+  overflow-y: auto;
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.07));
+  padding: 7px 10px;
+}
+
+.pomo-mixer-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.86));
+}
+
+.pomo-mixer-row input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--pomo-accent);
+}
+
+.pomo-mixer-row output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Settings panel */
+.pomo-settings {
+  gap: 12px;
+}
+
+.pomo-settings-group {
+  display: grid;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--theme-settings-card-bg, rgba(255, 255, 255, 0.06));
+  padding: 10px 12px;
+}
+
+.pomo-settings-group label {
+  background: transparent;
+  border-radius: 10px;
+  padding: 4px 2px;
+}
+
+.pomo-settings-heading {
+  color: var(--theme-text, #f8fafc);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 2px;
+}
+
+.pomo-settings-btn {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--theme-border, rgba(255, 255, 255, 0.16));
+  border-radius: var(--ui-control-radius, 10px);
+  background: var(--theme-surface-elevated, rgba(255, 255, 255, 0.08));
+  color: var(--theme-text, #f8fafc);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  transition: background 140ms var(--ui-ease-out), transform 140ms var(--ui-ease-out);
+}
+
+.pomo-settings-btn:hover {
+  background: var(--theme-surface-hover, rgba(255, 255, 255, 0.15));
+}
+
+.pomo-settings-btn:active {
+  transform: scale(0.96);
+}
+
+.pomo-credits {
+  padding: 2px 6px 4px;
+  color: var(--theme-muted-text, rgba(226, 232, 240, 0.72));
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+@keyframes pomo-breathe {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes pomo-eq {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pomo-complete-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.045); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pomo-widget.is-running .pomo-status-dot,
+  .pomo-widget.is-complete .pomo-clock-box,
+  .pomo-eq-bars i {
+    animation: none;
+  }
+
+  .pomo-ring-progress,
+  .pomo-phase-tab,
+  .pomo-play-btn {
+    transition: none;
+  }
+}

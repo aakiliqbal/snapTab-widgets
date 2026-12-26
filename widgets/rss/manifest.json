@@ -3,7 +3,7 @@
   "id": "rss",
   "name": "Snap Feed (RSS)",
   "description": "RSS/Atom feed reader with favicons, thumbnails, feed filters, status checks, and OPML import/export.",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "SnapTab",
   "category": "news",
   "runtime": "iframe",

@@ -1,218 +1,26 @@
-import { StrictMode, useEffect, useRef, useState, type FormEvent } from "react";
+import { StrictMode, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  AlertTriangle,
-  Cloud,
-  CloudFog,
-  CloudLightning,
-  CloudRain,
-  CloudSnow,
-  Droplets,
-  LoaderCircle,
-  MapPin,
-  Moon,
-  RefreshCw,
-  Sun,
-  Thermometer,
-  Umbrella,
-  Wind,
-  type LucideIcon
-} from "lucide-react";
+import { AlertTriangle, LoaderCircle, RefreshCw } from "lucide-react";
 import "../../shared/base.css";
 import "./weather-widget.css";
 import { WidgetShell, type SnapTabClient } from "../../shared/WidgetShell";
-
-type WeatherUnits = "celsius" | "fahrenheit";
-type WeatherDisplayMode = "compact" | "standard" | "expanded";
-
-type WeatherSettings = {
-  locationName: string;
-  latitude: number;
-  longitude: number;
-  units: WeatherUnits;
-  displayMode: WeatherDisplayMode;
-  showFeelsLike: boolean;
-  showHumidity: boolean;
-  showWind: boolean;
-  showPrecipitation: boolean;
-  refreshMinutes: number;
-};
-
-type WeatherCondition = {
-  code: number;
-  label: string;
-  tone: "clear" | "cloud" | "rain" | "storm" | "snow" | "fog";
-};
-
-type WeatherSnapshot = {
-  locationName: string;
-  temperature: number;
-  apparentTemperature: number;
-  humidity: number;
-  precipitation: number;
-  windSpeed: number;
-  isDay: boolean;
-  units: {
-    temperature: string;
-    precipitation: string;
-    windSpeed: string;
-  };
-  condition: WeatherCondition;
-  fetchedAt: number;
-};
-
-const defaultSettings: WeatherSettings = {
-  locationName: "London",
-  latitude: 51.5072,
-  longitude: -0.1276,
-  units: "celsius",
-  displayMode: "expanded",
-  showFeelsLike: true,
-  showHumidity: true,
-  showWind: true,
-  showPrecipitation: true,
-  refreshMinutes: 10
-};
-
-function describeWeatherCode(code: number): WeatherCondition {
-  if (code === 0) return { code, label: "Clear sky", tone: "clear" };
-  if ([1, 2].includes(code)) return { code, label: "Partly cloudy", tone: "cloud" };
-  if (code === 3) return { code, label: "Overcast", tone: "cloud" };
-  if ([45, 48].includes(code)) return { code, label: "Fog", tone: "fog" };
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { code, label: "Rain", tone: "rain" };
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return { code, label: "Snow", tone: "snow" };
-  if ([95, 96, 99].includes(code)) return { code, label: "Thunderstorm", tone: "storm" };
-  return { code, label: "Cloudy", tone: "cloud" };
-}
-
-function round(value: number | undefined, digits = 0) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
-  const m = 10 ** digits;
-  return Math.round(value * m) / m;
-}
-
-function getWeatherCacheKey(settings: WeatherSettings): string {
-  return `weather:${settings.latitude.toFixed(3)}:${settings.longitude.toFixed(3)}:${settings.units}`;
-}
-
-function readCachedWeather(storageSnapshot: Record<string, unknown>, settings: WeatherSettings): WeatherSnapshot | null {
-  const raw = storageSnapshot[getWeatherCacheKey(settings)];
-  if (!raw || typeof raw !== "object" || typeof (raw as WeatherSnapshot).fetchedAt !== "number") {
-    return null;
-  }
-  return { ...(raw as WeatherSnapshot), locationName: settings.locationName };
-}
-
-async function fetchWeather(
-  client: SnapTabClient,
-  settings: WeatherSettings,
-  seedCache: WeatherSnapshot | null,
-  forceRefresh = false
-): Promise<WeatherSnapshot> {
-  const cacheKey = getWeatherCacheKey(settings);
-  const cached = seedCache ?? (await client.storage.get<WeatherSnapshot>(cacheKey).catch(() => undefined)) ?? null;
-  if (!forceRefresh && cached && Date.now() - cached.fetchedAt < settings.refreshMinutes * 60_000) {
-    return { ...cached, locationName: settings.locationName };
-  }
-
-  const params = new URLSearchParams({
-    latitude: String(settings.latitude),
-    longitude: String(settings.longitude),
-    current: "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,is_day",
-    timezone: "auto"
-  });
-  if (settings.units === "fahrenheit") {
-    params.set("temperature_unit", "fahrenheit");
-  }
-
-  try {
-    const data = await client.http.fetchJson<{
-      current?: {
-        temperature_2m?: number;
-        apparent_temperature?: number;
-        relative_humidity_2m?: number;
-        precipitation?: number;
-        weather_code?: number;
-        wind_speed_10m?: number;
-        is_day?: number;
-      };
-      current_units?: {
-        temperature_2m?: string;
-        precipitation?: string;
-        wind_speed_10m?: string;
-      };
-    }>(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
-
-    if (!data?.current) {
-      throw new Error("Weather data unavailable.");
-    }
-
-    const snapshot: WeatherSnapshot = {
-      locationName: settings.locationName,
-      temperature: round(data.current.temperature_2m),
-      apparentTemperature: round(data.current.apparent_temperature),
-      humidity: round(data.current.relative_humidity_2m),
-      precipitation: round(data.current.precipitation, 1),
-      windSpeed: round(data.current.wind_speed_10m),
-      isDay: data.current.is_day !== 0,
-      units: {
-        temperature: data.current_units?.temperature_2m ?? (settings.units === "fahrenheit" ? "°F" : "°C"),
-        precipitation: data.current_units?.precipitation ?? "mm",
-        windSpeed: data.current_units?.wind_speed_10m ?? "km/h"
-      },
-      condition: describeWeatherCode(data.current.weather_code ?? 0),
-      fetchedAt: Date.now()
-    };
-
-    void client.storage.set(cacheKey, snapshot).catch(() => {});
-    return snapshot;
-  } catch (error) {
-    if (cached) {
-      return { ...cached, locationName: settings.locationName };
-    }
-    throw error;
-  }
-}
-
-async function resolveLocation(client: SnapTabClient, query: string) {
-  const trimmed = query.trim();
-  if (!trimmed) throw new Error("Enter a location.");
-
-  const cacheKey = `geo:${trimmed.toLocaleLowerCase()}`;
-  const cached = await client.storage.get<{ name: string; latitude: number; longitude: number }>(cacheKey).catch(() => undefined);
-  if (cached) return cached;
-
-  const params = new URLSearchParams({ name: trimmed, count: "1", language: "en", format: "json" });
-  const data = await client.http.fetchJson<{
-    results?: Array<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }>;
-  }>(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`);
-
-  const result = data.results?.[0];
-  if (!result) throw new Error("Location not found.");
-
-  const location = {
-    name: [result.name, result.admin1, result.country].filter(Boolean).join(", "),
-    latitude: result.latitude,
-    longitude: result.longitude
-  };
-  void client.storage.set(cacheKey, location).catch(() => {});
-  return location;
-}
-
-function getWeatherIcon(snapshot: WeatherSnapshot): LucideIcon {
-  if (snapshot.condition.tone === "clear") {
-    return snapshot.isDay ? Sun : Moon;
-  }
-  const icons: Record<WeatherCondition["tone"], LucideIcon> = {
-    clear: Sun,
-    cloud: Cloud,
-    fog: CloudFog,
-    rain: CloudRain,
-    snow: CloudSnow,
-    storm: CloudLightning
-  };
-  return icons[snapshot.condition.tone];
-}
+import { fetchWeather, getWeatherCacheKey, readCachedWeather, resolveLocation } from "./api";
+import {
+  defaultSettings,
+  type BreezyWidgetStyle,
+  type CardStyleMode,
+  type ClockFontMode,
+  type ColorToneMode,
+  type PressureUnit,
+  type SubtitleDataMode,
+  type TextColorMode,
+  type TimeFormatMode,
+  type WeatherSettings,
+  type WeatherSnapshot,
+  type WeatherUnits,
+  type WindSpeedUnit
+} from "./types";
+import { BreezyWidgetView } from "./WidgetViews";
 
 function WeatherWidget({
   client,
@@ -228,30 +36,51 @@ function WeatherWidget({
   const [status, setStatus] = useState<
     { type: "loading" } | { type: "ready"; snapshot: WeatherSnapshot } | { type: "error"; message: string }
   >({ type: "loading" });
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [now, setNow] = useState(() => new Date());
   const [nonce, setNonce] = useState(0);
   const cacheMapRef = useRef<Record<string, unknown>>({});
+  const lastCacheKeyRef = useRef<string | null>(null);
+
+  const needsClock =
+    settings.widgetStyle === "clockDayHorizontal" ||
+    settings.widgetStyle === "clockDayVertical" ||
+    settings.widgetStyle === "clockDayDetails";
+
+  useEffect(() => {
+    if (!needsClock) return;
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, [needsClock]);
 
   useEffect(() => {
     if (!ready) return;
     let active = true;
     const forceRefresh = nonce > 0;
+    const cacheKey = getWeatherCacheKey(settings);
+    const locationChanged = lastCacheKeyRef.current !== null && lastCacheKeyRef.current !== cacheKey;
+    lastCacheKeyRef.current = cacheKey;
     const cacheSource = { ...storageSnapshot, ...cacheMapRef.current };
     const cached = readCachedWeather(cacheSource, settings);
 
     if (cached) {
       setStatus({ type: "ready", snapshot: cached });
-      if (!forceRefresh && Date.now() - cached.fetchedAt < settings.refreshMinutes * 60_000) {
+      if (!forceRefresh && Date.now() - cached.fetchedAt < Math.max(5, settings.refreshMinutes) * 60_000) {
+        setIsRefreshing(false);
         return;
       }
+    } else if (locationChanged) {
+      setStatus({ type: "loading" });
     } else {
-      // Only show the spinner when we truly have nothing cached/displayed yet.
       setStatus((curr) => (curr.type === "ready" ? curr : { type: "loading" }));
     }
 
+    setIsRefreshing(true);
     fetchWeather(client, settings, cached, forceRefresh)
       .then((snapshot) => {
         if (!active) return;
-        cacheMapRef.current[getWeatherCacheKey(settings)] = snapshot;
+        cacheMapRef.current[cacheKey] = snapshot;
         setStatus({ type: "ready", snapshot });
       })
       .catch((error: unknown) => {
@@ -261,30 +90,57 @@ function WeatherWidget({
             ? curr
             : { type: "error", message: error instanceof Error ? error.message : "Weather unavailable." }
         );
+      })
+      .finally(() => {
+        if (active) setIsRefreshing(false);
       });
 
     return () => {
       active = false;
     };
-  }, [client, ready, storageSnapshot, settings.latitude, settings.longitude, settings.units, settings.locationName, settings.refreshMinutes, nonce]);
+  }, [
+    client,
+    ready,
+    storageSnapshot,
+    settings.latitude,
+    settings.longitude,
+    settings.units,
+    settings.locationName,
+    settings.refreshMinutes,
+    nonce
+  ]);
+
+  const cardAlpha = settings.cardStyle === "transparent" ? 0 : Math.min(1, Math.max(0, settings.cardOpacity / 100));
+  const toneClass = `bz-tone-${settings.colorTone}`;
+  const cardClass = `bz-card-${settings.cardStyle}`;
+  const textClass = settings.textColorMode === "auto" ? "" : `bz-text-${settings.textColorMode}`;
+  const condClass = status.type === "ready" ? `bz-cond-${status.snapshot.condition.tone}` : "bz-cond-cloud";
+  const shellStyle = {
+    "--bz-card-alpha": cardAlpha,
+    "--bz-scale": Math.min(1.3, Math.max(0.8, settings.textSize / 100))
+  } as CSSProperties;
+
+  if (!ready) {
+    return <section className="bz-shell" aria-hidden="true" />;
+  }
 
   if (status.type === "loading") {
     return (
-      <section className="weather-widget widget-surface weather-widget-loading" aria-label="Weather loading">
-        <LoaderCircle aria-hidden="true" className="weather-spin" />
-        <span>Loading weather</span>
+      <section className={`bz-shell bz-loading ${cardClass} ${toneClass} ${textClass}`} style={shellStyle} aria-label="Weather loading">
+        <LoaderCircle className="weather-spin" size={28} aria-hidden="true" />
+        <span className="bz-sub">Loading weather</span>
       </section>
     );
   }
 
   if (status.type === "error") {
     return (
-      <section className="weather-widget widget-surface weather-widget-error" aria-label="Weather error">
-        <AlertTriangle aria-hidden="true" />
-        <div className="weather-error-body">
+      <section className={`bz-shell bz-error ${cardClass} ${toneClass} ${textClass}`} style={shellStyle} aria-label="Weather error">
+        <AlertTriangle size={28} aria-hidden="true" />
+        <div className="bz-error-body">
           <strong>Weather unavailable</strong>
           <span>{status.message}</span>
-          <button className="weather-retry-button" onClick={() => setNonce((n) => n + 1)} type="button">
+          <button className="bz-retry-btn" onClick={() => setNonce((n) => n + 1)} type="button">
             <RefreshCw size={12} aria-hidden="true" />
             <span>Retry</span>
           </button>
@@ -293,64 +149,24 @@ function WeatherWidget({
     );
   }
 
-  const { snapshot } = status;
-  const Icon = getWeatherIcon(snapshot);
-  const mode = settings.displayMode;
-
   return (
-    <section className={`weather-widget widget-surface weather-widget-${mode}`} aria-label={`Weather for ${snapshot.locationName}`}>
-      <div className="weather-primary">
-        <span className={`weather-icon weather-tone-${snapshot.condition.tone}`} aria-hidden="true">
-          <Icon />
-        </span>
-        <div className="weather-temp-group">
-          <strong>{`${snapshot.temperature}${snapshot.units.temperature}`}</strong>
-          <span>{snapshot.condition.label}</span>
-        </div>
-      </div>
-
-      {mode !== "compact" ? (
-        <div className="weather-secondary">
-          <span className="weather-location">
-            <MapPin aria-hidden="true" />
-            {snapshot.locationName}
-          </span>
-          {settings.showFeelsLike ? (
-            <span>
-              <Thermometer aria-hidden="true" />
-              {`Feels ${snapshot.apparentTemperature}${snapshot.units.temperature}`}
-            </span>
-          ) : null}
-        </div>
-      ) : (
-        <span className="weather-compact-location">{snapshot.locationName}</span>
-      )}
-
-      {mode === "expanded" ? (
-        <div className="weather-details">
-          {settings.showHumidity ? (
-            <span className="weather-detail">
-              <Droplets aria-hidden="true" />
-              <span>Humidity</span>
-              <strong>{`${snapshot.humidity}%`}</strong>
-            </span>
-          ) : null}
-          {settings.showWind ? (
-            <span className="weather-detail">
-              <Wind aria-hidden="true" />
-              <span>Wind</span>
-              <strong>{`${snapshot.windSpeed} ${snapshot.units.windSpeed}`}</strong>
-            </span>
-          ) : null}
-          {settings.showPrecipitation ? (
-            <span className="weather-detail">
-              <Umbrella aria-hidden="true" />
-              <span>Rain</span>
-              <strong>{`${snapshot.precipitation} ${snapshot.units.precipitation}`}</strong>
-            </span>
-          ) : null}
-        </div>
+    <section
+      className={`bz-shell ${cardClass} ${toneClass} ${condClass} ${textClass}`}
+      style={shellStyle}
+      aria-label={`Weather for ${status.snapshot.locationName}`}
+    >
+      {settings.showRefreshButton ? (
+        <button
+          aria-label="Refresh weather"
+          className={`bz-refresh-btn${isRefreshing ? " busy" : ""}`}
+          onClick={() => setNonce((n) => n + 1)}
+          title="Refresh"
+          type="button"
+        >
+          <RefreshCw size={13} className={isRefreshing ? "weather-spin" : undefined} aria-hidden="true" />
+        </button>
       ) : null}
+      <BreezyWidgetView now={now} settings={settings} snapshot={status.snapshot} />
     </section>
   );
 }
@@ -394,61 +210,172 @@ function WeatherSettingsPanel({
   }
 
   return (
-    <div className="settings-panel">
-      <form className="weather-context-location" onSubmit={(e) => void saveLocation(e)}>
+    <div className="settings-panel bz-settings">
+      <div className="bz-settings-group">
+        <strong className="bz-settings-heading">Location</strong>
+        <form className="bz-loc-form" onSubmit={(e) => void saveLocation(e)}>
+          <label>
+            <span>City</span>
+            <input onChange={(e) => setLocationDraft(e.target.value)} placeholder="London" type="text" value={locationDraft} />
+          </label>
+          <button onClick={() => void saveLocation()} type="button">Find location</button>
+          {locationStatus ? <p>{locationStatus}</p> : null}
+        </form>
+      </div>
+
+      <div className="bz-settings-group">
+        <strong className="bz-settings-heading">Breezy widget style</strong>
         <label>
-          <span>Location</span>
-          <input onChange={(e) => setLocationDraft(e.target.value)} placeholder="London" type="text" value={locationDraft} />
+          <span>Layout</span>
+          <select value={settings.widgetStyle} onChange={(e) => updateSettings({ widgetStyle: e.target.value as BreezyWidgetStyle })}>
+            <optgroup label="Material You">
+              <option value="materialCurrent">Material You — Current</option>
+              <option value="materialForecast">Material You — Forecast</option>
+            </optgroup>
+            <optgroup label="Forecast & Trends">
+              <option value="day">Day</option>
+              <option value="dayWeek">Day + Week</option>
+              <option value="trendHourly">Hourly trend (curve + rain)</option>
+              <option value="trendDaily">Daily trend (high / low)</option>
+            </optgroup>
+            <optgroup label="Clock + Weather">
+              <option value="clockDayHorizontal">Clock + Day (Horizontal)</option>
+              <option value="clockDayVertical">Clock + Day (Vertical)</option>
+              <option value="clockDayDetails">Clock + Day + Details</option>
+            </optgroup>
+            <optgroup label="Minimal">
+              <option value="text">Text only</option>
+            </optgroup>
+          </select>
         </label>
-        <button onClick={() => void saveLocation()} type="button">Find location</button>
-        {locationStatus ? <p>{locationStatus}</p> : null}
-      </form>
+        <label>
+          <span>Subtitle data</span>
+          <select value={settings.subtitleData} onChange={(e) => updateSettings({ subtitleData: e.target.value as SubtitleDataMode })}>
+            <option value="feelsLike">Feels like</option>
+            <option value="highLow">High / Low</option>
+            <option value="humidity">Humidity</option>
+            <option value="wind">Wind</option>
+            <option value="precipitation">Rain probability</option>
+            <option value="uvIndex">UV index</option>
+            <option value="pressure">Pressure</option>
+            <option value="sunriseSunset">Sunrise / Sunset</option>
+            <option value="updatedTime">Last updated time</option>
+            <option value="none">Hidden</option>
+          </select>
+        </label>
+        <label>
+          <span>Forecast days</span>
+          <select value={settings.forecastDays} onChange={(e) => updateSettings({ forecastDays: Number(e.target.value) as 5 | 7 })}>
+            <option value={5}>5 days</option>
+            <option value={7}>7 days</option>
+          </select>
+        </label>
+      </div>
 
-      <label>
-        <span>Units</span>
-        <select value={settings.units} onChange={(e) => updateSettings({ units: e.target.value as WeatherUnits })}>
-          <option value="celsius">Celsius</option>
-          <option value="fahrenheit">Fahrenheit</option>
-        </select>
-      </label>
+      <div className="bz-settings-group">
+        <strong className="bz-settings-heading">Appearance</strong>
+        <label>
+          <span>Card style</span>
+          <select value={settings.cardStyle} onChange={(e) => updateSettings({ cardStyle: e.target.value as CardStyleMode })}>
+            <option value="auto">Auto (Material You)</option>
+            <option value="light">Light card</option>
+            <option value="dark">Dark card</option>
+            <option value="translucent">Translucent glass</option>
+            <option value="transparent">Transparent (no card)</option>
+          </select>
+        </label>
+        {settings.cardStyle !== "transparent" ? (
+          <label className="context-range-row">
+            <span>Card opacity</span>
+            <output>{settings.cardOpacity}%</output>
+            <input max={100} min={10} type="range" value={settings.cardOpacity} onChange={(e) => updateSettings({ cardOpacity: Number(e.target.value) })} />
+          </label>
+        ) : null}
+        <label>
+          <span>Color tone</span>
+          <select value={settings.colorTone} onChange={(e) => updateSettings({ colorTone: e.target.value as ColorToneMode })}>
+            <option value="weather">Follow weather & day/night</option>
+            <option value="theme">Follow SnapTab theme</option>
+          </select>
+        </label>
+        <label>
+          <span>Text color</span>
+          <select value={settings.textColorMode} onChange={(e) => updateSettings({ textColorMode: e.target.value as TextColorMode })}>
+            <option value="auto">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label className="context-range-row">
+          <span>Text size</span>
+          <output>{settings.textSize}%</output>
+          <input max={130} min={80} step={5} type="range" value={settings.textSize} onChange={(e) => updateSettings({ textSize: Number(e.target.value) })} />
+        </label>
+        <label>
+          <span>Clock font</span>
+          <select value={settings.clockFont} onChange={(e) => updateSettings({ clockFont: e.target.value as ClockFontMode })}>
+            <option value="rounded">Rounded</option>
+            <option value="sans">Bold sans</option>
+            <option value="light">Light</option>
+          </select>
+        </label>
+        <label className="context-toggle-row">
+          <span>Animated weather icons</span>
+          <input checked={settings.useAnimatedIcons} onChange={(e) => updateSettings({ useAnimatedIcons: e.target.checked })} type="checkbox" />
+        </label>
+      </div>
 
-      <label>
-        <span>Display</span>
-        <select value={settings.displayMode} onChange={(e) => updateSettings({ displayMode: e.target.value as WeatherDisplayMode })}>
-          <option value="compact">Compact</option>
-          <option value="standard">Standard</option>
-          <option value="expanded">Expanded</option>
-        </select>
-      </label>
+      <div className="bz-settings-group">
+        <strong className="bz-settings-heading">Visible elements</strong>
+        <label className="context-toggle-row"><span>Location name</span><input checked={settings.showLocation} onChange={(e) => updateSettings({ showLocation: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Condition label</span><input checked={settings.showCondition} onChange={(e) => updateSettings({ showCondition: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>High / Low</span><input checked={settings.showHighLow} onChange={(e) => updateSettings({ showHighLow: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Feels like</span><input checked={settings.showFeelsLike} onChange={(e) => updateSettings({ showFeelsLike: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Humidity</span><input checked={settings.showHumidity} onChange={(e) => updateSettings({ showHumidity: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Wind</span><input checked={settings.showWind} onChange={(e) => updateSettings({ showWind: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Precipitation</span><input checked={settings.showPrecipitation} onChange={(e) => updateSettings({ showPrecipitation: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>UV index</span><input checked={settings.showUv} onChange={(e) => updateSettings({ showUv: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Pressure</span><input checked={settings.showPressure} onChange={(e) => updateSettings({ showPressure: e.target.checked })} type="checkbox" /></label>
+        <label className="context-toggle-row"><span>Refresh button on hover</span><input checked={settings.showRefreshButton} onChange={(e) => updateSettings({ showRefreshButton: e.target.checked })} type="checkbox" /></label>
+      </div>
 
-      <label className="context-range-row">
-        <span>Refresh</span>
-        <output>{settings.refreshMinutes} min</output>
-        <input
-          max={120}
-          min={5}
-          type="range"
-          value={settings.refreshMinutes}
-          onChange={(e) => updateSettings({ refreshMinutes: Number(e.target.value) })}
-        />
-      </label>
-
-      <label className="context-toggle-row">
-        <span>Feels like</span>
-        <input checked={settings.showFeelsLike} onChange={(e) => updateSettings({ showFeelsLike: e.target.checked })} type="checkbox" />
-      </label>
-      <label className="context-toggle-row">
-        <span>Humidity</span>
-        <input checked={settings.showHumidity} onChange={(e) => updateSettings({ showHumidity: e.target.checked })} type="checkbox" />
-      </label>
-      <label className="context-toggle-row">
-        <span>Wind</span>
-        <input checked={settings.showWind} onChange={(e) => updateSettings({ showWind: e.target.checked })} type="checkbox" />
-      </label>
-      <label className="context-toggle-row">
-        <span>Precipitation</span>
-        <input checked={settings.showPrecipitation} onChange={(e) => updateSettings({ showPrecipitation: e.target.checked })} type="checkbox" />
-      </label>
+      <div className="bz-settings-group">
+        <strong className="bz-settings-heading">Units & refresh</strong>
+        <label>
+          <span>Temperature</span>
+          <select value={settings.units} onChange={(e) => updateSettings({ units: e.target.value as WeatherUnits })}>
+            <option value="celsius">Celsius (°C)</option>
+            <option value="fahrenheit">Fahrenheit (°F)</option>
+          </select>
+        </label>
+        <label>
+          <span>Wind speed</span>
+          <select value={settings.windUnit} onChange={(e) => updateSettings({ windUnit: e.target.value as WindSpeedUnit })}>
+            <option value="kmh">km/h</option>
+            <option value="mph">mph</option>
+            <option value="ms">m/s</option>
+          </select>
+        </label>
+        <label>
+          <span>Pressure</span>
+          <select value={settings.pressureUnit} onChange={(e) => updateSettings({ pressureUnit: e.target.value as PressureUnit })}>
+            <option value="hpa">hPa</option>
+            <option value="inhg">inHg</option>
+          </select>
+        </label>
+        <label>
+          <span>Time format</span>
+          <select value={settings.timeFormat} onChange={(e) => updateSettings({ timeFormat: e.target.value as TimeFormatMode })}>
+            <option value="24h">24-hour</option>
+            <option value="12h">12-hour</option>
+          </select>
+        </label>
+        <label className="context-range-row">
+          <span>Refresh interval</span>
+          <output>{settings.refreshMinutes} min</output>
+          <input max={180} min={10} step={5} type="range" value={settings.refreshMinutes} onChange={(e) => updateSettings({ refreshMinutes: Number(e.target.value) })} />
+        </label>
+      </div>
     </div>
   );
 }

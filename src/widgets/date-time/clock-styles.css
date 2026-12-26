@@ -1,0 +1,686 @@
+/* ================================================================
+   Hardware-Inspired Clock Styles (Flip, Analog, LCD, Roller, Dial, Vinyl)
+   Each shell scales smoothly inside a container-sized square box.
+   ================================================================ */
+
+.clk-stage {
+  container-type: size;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.clk-shell {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 22%;
+  overflow: hidden;
+  user-select: none;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.16);
+}
+
+/* ----------------------------------------------------------------
+   1. Retro Split-Flap Flip Clock (Braun orange shell)
+   ---------------------------------------------------------------- */
+.clk-flip-shell {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6%;
+  padding: 7% 7% 6%;
+  background: var(--clk-primary, linear-gradient(165deg, #fb923c 0%, #f97316 55%, #ea580c 100%));
+}
+
+.clk-flip-screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4%;
+  padding: 4%;
+  border-radius: 14%;
+  background: #09090b;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.8),
+    0 1px 0 rgba(255, 255, 255, 0.28);
+  min-height: 0;
+}
+
+.clk-flip-card {
+  container-type: size;
+  position: relative;
+  border-radius: 10%;
+  background: #1c1917;
+  perspective: 420px;
+  overflow: hidden;
+}
+
+.clk-flip-half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: var(--clk-secondary, linear-gradient(180deg, #27272a 0%, #18181b 100%));
+  backface-visibility: hidden;
+}
+
+.clk-flip-half span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 200%;
+  display: grid;
+  place-items: center;
+  color: var(--clk-accent, #f8fafc);
+  font-family: "Barlow Condensed", "DIN Condensed", ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(22px, min(72cqw, 72cqh), 120px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.clk-flip-top {
+  top: 0;
+}
+
+.clk-flip-top span {
+  top: 0;
+}
+
+.clk-flip-bottom {
+  top: 50%;
+  background: var(--clk-secondary, linear-gradient(180deg, #1f1f23 0%, #2b2b30 100%));
+  filter: brightness(0.95);
+}
+
+.clk-flip-bottom span {
+  top: -100%;
+}
+
+.clk-flip-flap-top {
+  top: 0;
+  z-index: 3;
+  transform-origin: bottom center;
+  animation: clk-flap-top 320ms cubic-bezier(0.37, 0.01, 0.94, 0.35) forwards;
+}
+
+.clk-flip-flap-top span {
+  top: 0;
+}
+
+.clk-flip-flap-bottom {
+  top: 50%;
+  z-index: 4;
+  transform-origin: top center;
+  transform: rotateX(90deg);
+  background: var(--clk-secondary, linear-gradient(180deg, #1f1f23 0%, #2b2b30 100%));
+  animation: clk-flap-bottom 320ms cubic-bezier(0.15, 0.45, 0.28, 1) 300ms forwards;
+}
+
+.clk-flip-flap-bottom span {
+  top: -100%;
+}
+
+.clk-flip-hinge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 1px);
+  height: 2px;
+  z-index: 6;
+  background: rgba(0, 0, 0, 0.85);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.clk-flip-pin {
+  position: absolute;
+  top: calc(50% - 3px);
+  width: 4px;
+  height: 6px;
+  border-radius: 2px;
+  z-index: 7;
+  background: #52525b;
+}
+
+.clk-flip-pin.left { left: 2px; }
+.clk-flip-pin.right { right: 2px; }
+
+.clk-flip-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4%;
+  min-height: 0;
+}
+
+.clk-speaker-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2.5px;
+  width: 32%;
+}
+
+.clk-speaker-grid i {
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.clk-flip-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff7ed;
+}
+
+.clk-flip-sec {
+  font-size: clamp(9px, 8cqw, 16px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.88;
+}
+
+.clk-flip-ampm {
+  display: grid;
+  gap: 1px;
+  font-size: clamp(8px, 6.2cqw, 13px);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.clk-flip-ampm span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.36;
+}
+
+.clk-flip-ampm span.active {
+  opacity: 1;
+}
+
+.clk-flip-ampm span i {
+  width: 0;
+  height: 0;
+  border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  border-left: 4px solid transparent;
+}
+
+.clk-flip-ampm span.active i {
+  border-left-color: #fff7ed;
+}
+
+.clk-flip-24h {
+  font-size: clamp(9px, 6.5cqw, 13px);
+  font-weight: 900;
+  opacity: 0.82;
+}
+
+/* ----------------------------------------------------------------
+   2. Braun Classic Analog Clock
+   ---------------------------------------------------------------- */
+.clk-analog-shell {
+  display: grid;
+  place-items: center;
+  padding: 5%;
+  background: var(--clk-primary, linear-gradient(155deg, #27272a 0%, #18181b 60%, #09090b 100%));
+}
+
+.clk-analog-button {
+  position: absolute;
+  top: 7%;
+  right: 7%;
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 30%, #f87171, #dc2626 65%, #991b1b);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.4),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  z-index: 2;
+}
+
+.clk-analog-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.clk-analog-bezel {
+  fill: #e4e4e7;
+}
+
+.clk-analog-face {
+  fill: #18181b;
+}
+
+.clk-analog-tick {
+  stroke: rgba(248, 250, 252, 0.45);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.clk-analog-tick.major {
+  stroke: #f8fafc;
+  stroke-width: 2.2;
+}
+
+.clk-analog-num {
+  fill: #f8fafc;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.clk-analog-hand {
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clk-analog-sec-hand {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.clk-analog-speaker {
+  position: absolute;
+  bottom: 6%;
+  left: 6%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2.5px;
+  width: 18%;
+}
+
+.clk-analog-speaker i {
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+}
+
+/* ----------------------------------------------------------------
+   3. Stacked 7-Segment LCD Clock
+   ---------------------------------------------------------------- */
+.clk-lcd-shell {
+  display: grid;
+  grid-template-columns: 16% 1fr;
+  gap: 4%;
+  padding: 6%;
+  background: var(--clk-primary, linear-gradient(155deg, #f8fafc 0%, #e2e8f0 100%));
+}
+
+.clk-lcd-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4%;
+  padding-top: 14%;
+  color: #334155;
+  font-size: clamp(8px, 6.5cqw, 14px);
+  font-weight: 800;
+  text-transform: lowercase;
+}
+
+.clk-lcd-side span {
+  opacity: 0.32;
+}
+
+.clk-lcd-side span.active {
+  color: var(--clk-accent, #0f172a);
+  opacity: 1;
+}
+
+.clk-lcd-windows {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 5%;
+  min-height: 0;
+}
+
+/* Dedicated 2-column grid so seconds / AM-PM pointer never crowd the 7-segment digits */
+.clk-lcd-pane {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(20px, 24%) 1fr;
+  align-items: center;
+  column-gap: 6%;
+  border-radius: 14%;
+  padding: 6% 8% 6% 6%;
+  background: var(--clk-secondary, linear-gradient(160deg, #b8d0e2 0%, #a5bfd4 100%));
+  box-shadow:
+    inset 0 2px 6px rgba(15, 23, 42, 0.22),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.45);
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.clk-lcd-gutter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+  padding-bottom: 6%;
+}
+
+.clk-lcd-pointer {
+  align-self: flex-start;
+  margin-top: 18%;
+  margin-bottom: auto;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 7px solid var(--clk-accent, #0f172a);
+  transition: transform 260ms var(--ui-ease-out);
+}
+
+.clk-lcd-pointer.pm {
+  transform: translateY(150%);
+}
+
+.clk-lcd-sec {
+  color: var(--clk-accent, #0f172a);
+  font-size: clamp(9px, 7.5cqw, 16px);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.clk-lcd-pair {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8%;
+  width: 100%;
+  height: 92%;
+  min-width: 0;
+}
+
+.clk-lcd-digit {
+  height: 100%;
+  max-width: 46%;
+  width: auto;
+}
+
+.clk-lcd-digit path.off {
+  fill: color-mix(in srgb, var(--clk-accent, #0f172a) 9%, transparent);
+}
+
+.clk-lcd-digit path.on {
+  fill: var(--clk-accent, #0f172a);
+  transition: fill 120ms ease;
+}
+
+/* ----------------------------------------------------------------
+   4. Sliding Roller / Tape Clock (cream + teal windows + red needle)
+   ---------------------------------------------------------------- */
+.clk-roller-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  padding: 9%;
+  background: var(--clk-primary, linear-gradient(160deg, #faf7ec 0%, #ede8d2 100%));
+}
+
+.clk-roller-group {
+  display: grid;
+  gap: 7%;
+  width: 96%;
+}
+
+.clk-roller-window {
+  position: relative;
+  height: clamp(28px, 24cqh, 88px);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--clk-secondary, linear-gradient(180deg, #2b5053 0%, #3d6d70 50%, #2b5053 100%));
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.45),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.35),
+    0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.clk-roller-window::before,
+.clk-roller-window::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.clk-roller-window::before {
+  left: 0;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.45), transparent);
+}
+
+.clk-roller-window::after {
+  right: 0;
+  background: linear-gradient(-90deg, rgba(15, 23, 42, 0.45), transparent);
+}
+
+.clk-roller-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.clk-roller-num {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  color: #f5f5f0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(16px, min(14cqw, 16cqh), 42px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.clk-roller-needle {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  z-index: 3;
+  background: var(--clk-accent, #dc2626);
+  box-shadow: 0 0 4px color-mix(in srgb, var(--clk-accent, #dc2626) 45%, transparent);
+}
+
+.clk-roller-present {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  color: var(--clk-accent, #991b1b);
+  font-size: clamp(7px, 4.4cqw, 11px);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.clk-roller-present i {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-bottom: 5px solid var(--clk-accent, #dc2626);
+}
+
+/* ----------------------------------------------------------------
+   5. Concentric Rotating Dial Clock
+   ---------------------------------------------------------------- */
+.clk-dial-shell {
+  display: grid;
+  place-items: center;
+  padding: 5%;
+  background: var(--clk-primary, linear-gradient(155deg, #f8fafc 0%, #e5e7eb 100%));
+}
+
+.clk-dial-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.clk-dial-ring {
+  transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.clk-dial-hour-num {
+  fill: #f8fafc;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.clk-dial-min-num {
+  fill: rgba(248, 250, 252, 0.85);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* ----------------------------------------------------------------
+   6. Vinyl Turntable Clock
+   ---------------------------------------------------------------- */
+.clk-vinyl-shell {
+  display: grid;
+  place-items: center;
+  padding: 6%;
+  background: var(--clk-primary, linear-gradient(155deg, #ffffff 0%, #e2e8f0 100%));
+}
+
+.clk-vinyl-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.clk-vinyl-spin {
+  transform-origin: 110px 110px;
+  animation: clk-vinyl-rotate 22s linear infinite;
+}
+
+.clk-vinyl-label {
+  fill: #fef2f2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 9px;
+  font-style: italic;
+  text-anchor: middle;
+}
+
+.clk-vinyl-sublabel {
+  fill: rgba(254, 242, 242, 0.92);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+}
+
+.clk-screw {
+  position: absolute;
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 35%, #52525b, #18181b 75%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+  z-index: 2;
+}
+
+.clk-screw::before,
+.clk-screw::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%);
+}
+
+.clk-screw::before { width: 58%; height: 12%; }
+.clk-screw::after { width: 12%; height: 58%; }
+
+.clk-screw.tl { top: 6%; left: 6%; }
+.clk-screw.tr { top: 6%; right: 6%; }
+.clk-screw.bl { bottom: 6%; left: 6%; }
+.clk-screw.br { bottom: 6%; right: 6%; }
+
+/* Hardware clock mode fills the full widget area cleanly; date sits compactly below when enabled */
+.date-time-widget:has(.clk-stage) {
+  align-items: center;
+  gap: clamp(2px, 1.5cqh, 6px);
+  padding: 0 !important;
+}
+
+.date-time-widget:has(.clk-stage) .date-time-date-group {
+  text-align: center;
+  justify-items: center;
+  flex: 0 0 auto;
+}
+
+.date-time-widget:has(.clk-stage) .date-time-date-row {
+  justify-content: center;
+}
+
+@container (max-height: 155px) {
+  .date-time-widget:has(.clk-stage) .date-time-date-group {
+    display: none;
+  }
+}
+
+/* Animations */
+@keyframes clk-flap-top {
+  0% { transform: rotateX(0deg); filter: brightness(1); }
+  100% { transform: rotateX(-90deg); filter: brightness(0.65); }
+}
+
+@keyframes clk-flap-bottom {
+  0% { transform: rotateX(90deg); filter: brightness(0.7); }
+  100% { transform: rotateX(0deg); filter: brightness(1); }
+}
+
+@keyframes clk-vinyl-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clk-vinyl-spin,
+  .clk-flip-flap-top,
+  .clk-flip-flap-bottom {
+    animation: none;
+  }
+
+  .clk-analog-hand,
+  .clk-analog-sec-hand,
+  .clk-dial-ring,
+  .clk-roller-track {
+    transition: none;
+  }
+}

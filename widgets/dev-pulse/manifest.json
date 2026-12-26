@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "devPulse",
+  "name": "Dev Pulse (GitHub & LeetCode)",
+  "description": "Track GitHub contributions and LeetCode solved stats with streaks, difficulty bars, and an animated contribution snake that eats your activity grid.",
+  "version": "1.0.0",
+  "author": "SnapTab",
+  "category": "productivity",
+  "runtime": "iframe",
+  "tags": ["github", "leetcode", "snake", "contributions", "coding", "stats"],
+  "placement": {
+    "defaultSize": { "width": 10, "height": 6 },
+    "minSize": { "width": 6, "height": 4 },
+    "resizeAxis": "both",
+    "defaultAnchor": "bottom-right",
+    "defaultZIndex": 8
+  },
+  "visualDefaults": {
+    "showBackground": true,
+    "backgroundColor": "#0f172a",
+    "backgroundOpacity": 34,
+    "showBorder": false,
+    "borderColor": "#ffffff",
+    "borderOpacity": 16,
+    "radius": 24,
+    "shadow": 20,
+    "padding": 14
+  },
+  "permissions": {
+    "storage": true,
+    "networkOrigins": [
+      "https://api.github.com",
+      "https://github-contributions-api.jogruber.de",
+      "https://leetcode-stats.tashif.codes",
+      "https://leetcode-api-faisalshohag.vercel.app"
+    ]
+  },
+  "settingsSchema": [],
+  "defaultSettings": {
+    "platformMode": "both",
+    "githubUsername": "",
+    "leetcodeUsername": "",
+    "showSnake": true,
+    "snakeSource": "combined",
+    "snakeSpeed": "normal",
+    "snakeTheme": "auto",
+    "showStats": true,
+    "showDifficultyBars": true,
+    "showDemoWhenEmpty": true,
+    "refreshMinutes": 30
+  },
+  "entry": {
+    "url": "https://aakiliqbal.github.io/snapTab-widgets/widgets/dev-pulse/index.html",
+    "settingsUrl": "https://aakiliqbal.github.io/snapTab-widgets/widgets/dev-pulse/index.html?mode=settings"
+  }
+}

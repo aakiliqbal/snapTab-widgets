@@ -24,9 +24,11 @@ https://raw.githubusercontent.com/aakiliqbal/snapTab-widgets/main/index.json
 
 | Widget | ID | Runtime | Permissions | Description |
 |---|---|---|---|---|
-| **Date & Time** | `dateTime` | `iframe` | None | Digital, Samsung One UI-inspired stacked vertical clock (with weekday stacked above date), and day-progress modes with responsive `cqw`/`cqh` scaling, timezone support, and a 3-tab 60-swatch + hex color picker. |
-| **Weather** | `weather` | `iframe` | `storage`, `api.open-meteo.com`, `geocoding-api.open-meteo.com` | Current conditions with city search, day/night icons, instant cached startup (`storageSnapshot`), stale-while-revalidate refresh, responsive scaling, and `compact`/`standard`/`expanded` modes. |
+| **Date & Time** | `dateTime` | `iframe` | None | 9 animated clock styles (Digital, stacked vertical, day progress, retro 3D flip, Braun analog, LCD 7-segment, sliding roller, rotating dial, vinyl turntable) with responsive scaling, timezone support, and 60-swatch + hex color picker. |
+| **Weather (Breezy Styles)** | `weather` | `iframe` | `storage`, `api.open-meteo.com`, `geocoding-api.open-meteo.com` | 10 Breezy Weather-inspired layouts (Material You Current & Forecast, Day, Day+Week, Clock+Weather, Hourly/Daily Trend curves, Minimal Text) with animated SVG icons, weather-reactive palettes, card/text/font/unit customization, and instant cached startup. |
 | **Snap Feed (RSS)** | `rss` | `iframe` | `storage`, `userDefinedOrigins` | RSS/Atom reader with favicons, thumbnails, instant cached startup (`storageSnapshot`), stale-while-revalidate refresh, `All`/`Selected` feed filter, status checks, and OPML import/replace/export. |
+| **Pomodoro Focus** | `pomodoro` | `iframe` | `storage` | Animated radial Pomodoro timer with customizable intervals, auto-start & chime options, wall-clock persistence, 4 real Freesound ambient loops (rain, thunder, waves, fire) with mixer, and built-in lofi radio. |
+| **Dev Pulse (GitHub & LeetCode)** | `devPulse` | `iframe` | `storage`, `api.github.com`, `github-contributions-api.jogruber.de`, `leetcode-stats.tashif.codes`, `leetcode-api-faisalshohag.vercel.app` | Track GitHub contributions, LeetCode Easy/Medium/Hard solved stats, streaks, and an animated BFS contribution snake (Both / GitHub only / LeetCode only) with instant cached startup. |
 
 ---
 
@@ -265,6 +267,17 @@ SnapTab automatically applies the active theme's CSS custom properties (`dark`, 
 - `--theme-primary-bg`, `--theme-primary-text`, `--theme-danger-bg`, `--theme-danger-text`
 
 For crisp responsive layouts, use `container-type: size` with `cqw`/`cqh` sizing (see `src/widgets/weather/weather-widget.css` and `src/widgets/date-time/date-time-widget.css`).
+
+---
+
+## Sound Attribution (Pomodoro Focus)
+
+Ambient field recordings in `public/audio/pomodoro/` are trimmed, warm-EQ sculpted, gently compressed, and crossfaded into seamless loops from [Freesound.org](https://freesound.org/):
+
+- **Rain** — *Ambiance - Heavy Rain Loop* by [DWOBoyle](https://freesound.org/people/DWOBoyle/sounds/136971/) (CC BY 4.0)
+- **Thunder** — *230405 Thunder DRY rolling distant low rumbles* by [TRP](https://freesound.org/people/TRP/sounds/717845/) (CC0 1.0)
+- **Waves** — *Calm ocean waves* by [SamsterBirdies](https://freesound.org/people/SamsterBirdies/sounds/578524/) (CC0 1.0)
+- **Fire** — *Fireplace.wav* by [inchadney](https://freesound.org/people/inchadney/sounds/132534/) (CC0 1.0)
 
 ---
 

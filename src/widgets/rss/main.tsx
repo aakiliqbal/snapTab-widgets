@@ -85,6 +85,16 @@ function RssItemVisual({ displayMode, feedUrl, item }: { displayMode: RssDisplay
   );
 }
 
+function getSafeHttpUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function getItemTime(item: SnapTabFeedItem): number {
   const parsed = item.publishedAt ? Date.parse(item.publishedAt) : NaN;
   return Number.isFinite(parsed) ? parsed : 0;
@@ -149,6 +159,8 @@ function RssWidget({
   const [nonce, setNonce] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const forceRefreshRef = useRef(false);
+  const cacheMapRef = useRef<Record<string, { fetchedAt: number; items: SnapTabFeedItem[]; maxPerFeed: number }>>({});
+  const lastFeedsKeyRef = useRef<string | null>(null);
   const activeFeeds = getActiveFeeds(settings);
   // Depend on serialized feed list instead of array reference so unrelated updates never reset state.
   const activeFeedsKey = JSON.stringify(activeFeeds.map((f) => [f.id, f.title, f.url]));
@@ -170,6 +182,8 @@ function RssWidget({
     let active = true;
     const forceRefresh = forceRefreshRef.current;
     forceRefreshRef.current = false;
+    const feedsChanged = lastFeedsKeyRef.current !== null && lastFeedsKeyRef.current !== activeFeedsKey;
+    lastFeedsKeyRef.current = activeFeedsKey;
 
     if (activeFeeds.length === 0) {
       setIsRefreshing(false);
@@ -177,7 +191,14 @@ function RssWidget({
       return;
     }
 
-    const cached = readCachedFeeds(storageSnapshot, activeFeeds, settings);
+    const maxPerFeed = settings.feedMode === "selected" ? settings.maxItems : settings.maxItemsPerFeed;
+    const cacheSource: Record<string, unknown> = { ...storageSnapshot };
+    for (const [feedUrl, entry] of Object.entries(cacheMapRef.current)) {
+      if (entry.maxPerFeed >= maxPerFeed) {
+        cacheSource[`feedCache:${feedUrl}`] = entry;
+      }
+    }
+    const cached = readCachedFeeds(cacheSource, activeFeeds, settings);
     if (cached.items.length > 0 && !forceRefresh) {
       setStatus({ type: "ready", items: cached.items, failures: [] });
       if (cached.allFresh) {
@@ -185,6 +206,8 @@ function RssWidget({
         return;
       }
       setIsRefreshing(true);
+    } else if (feedsChanged && cached.items.length === 0) {
+      setStatus({ type: "loading" });
     } else {
       setStatus((curr) => (curr.type === "ready" ? curr : { type: "loading" }));
     }
@@ -192,13 +215,22 @@ function RssWidget({
     client.feeds
       .fetch(activeFeeds, {
         maxItems: settings.maxItems,
-        maxItemsPerFeed: settings.feedMode === "selected" ? settings.maxItems : settings.maxItemsPerFeed,
+        maxItemsPerFeed: maxPerFeed,
         refreshMinutes: settings.refreshMinutes,
         forceRefresh
       })
       .then((result) => {
         if (!active) return;
         setIsRefreshing(false);
+        const now = Date.now();
+        const failedFeedIds = new Set(result.failures.map((f) => f.feedId));
+        for (const feed of activeFeeds) {
+          if (failedFeedIds.has(feed.id)) continue;
+          const items = result.items.filter((item) => item.feedId === feed.id);
+          if (items.length > 0) {
+            cacheMapRef.current[feed.url] = { fetchedAt: now, items, maxPerFeed };
+          }
+        }
         if (result.items.length === 0 && result.failures.length > 0) {
           setStatus((curr) => (curr.type === "ready" && curr.items.length > 0 ? { ...curr, failures: result.failures } : { type: "error", failures: result.failures }));
           return;
@@ -222,6 +254,10 @@ function RssWidget({
       active = false;
     };
   }, [client, ready, storageSnapshot, settings.feeds.length, activeFeedsKey, settings.feedMode, settings.selectedFeedId, settings.maxItems, settings.maxItemsPerFeed, settings.refreshMinutes, nonce]);
+
+  if (!ready) {
+    return <section className="rss-widget widget-surface" aria-hidden="true" />;
+  }
 
   if (status.type === "empty") {
     return (
@@ -255,7 +291,8 @@ function RssWidget({
           {needsPermission ? (
             <button
               onClick={() => {
-                void client.permissions.request(settings.feeds.map((f) => f.url)).then((perms) => {
+                const targetFeeds = activeFeeds.length > 0 ? activeFeeds : settings.feeds;
+                void client.permissions.request(targetFeeds.map((f) => f.url)).then((perms) => {
                   if (perms.granted > 0) refreshFeeds();
                 });
               }}
@@ -301,15 +338,9 @@ function RssWidget({
       </header>
 
       <div className="rss-items" role="list">
-        {status.items.map((item) => (
-          <a
-            className="rss-item"
-            href={item.link}
-            key={item.id}
-            rel="noreferrer"
-            role="listitem"
-            target="_blank"
-          >
+        {status.items.map((item) => {
+          const safeHref = getSafeHttpUrl(item.link);
+          const itemContent = (
             <div className="rss-item-row">
               <RssItemVisual
                 displayMode={mode}
@@ -327,8 +358,18 @@ function RssWidget({
                 {mode === "expanded" && settings.showSnippet && item.snippet ? <small>{item.snippet}</small> : null}
               </div>
             </div>
-          </a>
-        ))}
+          );
+
+          return safeHref ? (
+            <a className="rss-item" href={safeHref} key={item.id} rel="noreferrer" role="listitem" target="_blank">
+              {itemContent}
+            </a>
+          ) : (
+            <div className="rss-item" key={item.id} role="listitem">
+              {itemContent}
+            </div>
+          );
+        })}
       </div>
 
       {status.failures.length > 0 ? (
@@ -361,7 +402,12 @@ function RssSettingsPanel({
     selectedFeedId: string | null;
   } | null>(null);
 
-  async function checkFeeds(feeds: RssFeed[], nextFeeds = settings.feeds, extraPatch: Partial<RssSettings> = {}) {
+  async function checkFeeds(
+    feeds: RssFeed[],
+    nextFeeds = settings.feeds,
+    extraPatch: Partial<RssSettings> = {},
+    autoTitleIds?: Set<string>
+  ) {
     if (feeds.length === 0) {
       setMessage("No feeds to check.");
       return;
@@ -384,6 +430,13 @@ function RssSettingsPanel({
     }));
 
     const results = await Promise.all(feeds.map(async (feed) => ({ feed, result: await client.feeds.check(feed) })));
+    const resolvedTitles = new Map<string, string>();
+    for (const { feed, result } of results) {
+      if (result.ok && result.title && autoTitleIds?.has(feed.id)) {
+        resolvedTitles.set(feed.id, result.title);
+      }
+    }
+
     setFeedStatuses((curr) => ({
       ...curr,
       ...Object.fromEntries(
@@ -394,7 +447,11 @@ function RssSettingsPanel({
       )
     }));
 
-    updateSettings({ ...extraPatch, feeds: [...nextFeeds] });
+    const updatedFeeds = nextFeeds.map((feed) => {
+      const discovered = resolvedTitles.get(feed.id);
+      return discovered ? { ...feed, title: discovered } : feed;
+    });
+    updateSettings({ ...extraPatch, feeds: updatedFeeds });
     setPendingCheck(null);
     setMessage(`${results.filter((r) => r.result.ok).length} of ${feeds.length} feed${feeds.length === 1 ? "" : "s"} reachable.`);
   }
@@ -410,6 +467,7 @@ function RssSettingsPanel({
       setMessage("Feed already exists.");
       return;
     }
+    const hadManualTitle = Boolean(feedTitle.trim());
     const nextFeed: RssFeed = {
       id: createRssFeedId(url),
       title: feedTitle.trim() || new URL(url).hostname.replace(/^www\./, ""),
@@ -420,7 +478,7 @@ function RssSettingsPanel({
     setFeedUrl("");
     setFeedTitle("");
     setMessage("Feed added. Checking feed...");
-    void checkFeeds([nextFeed], nextFeeds);
+    void checkFeeds([nextFeed], nextFeeds, {}, hadManualTitle ? undefined : new Set([nextFeed.id]));
   }
 
   function removeFeed(feedId: string) {
@@ -454,8 +512,9 @@ function RssSettingsPanel({
         settings.selectedFeedId && feeds.some((f) => f.id === settings.selectedFeedId)
           ? settings.selectedFeedId
           : feeds[0]?.id ?? null;
+      updateSettings({ feeds, selectedFeedId });
       setPendingCheck({ feeds, importedCount: importedFeeds.length, selectedFeedId });
-      setMessage(`${importedFeeds.length} feed${importedFeeds.length === 1 ? "" : "s"} ready. Click below to grant access.`);
+      setMessage(`${importedFeeds.length} feed${importedFeeds.length === 1 ? "" : "s"} saved. Click below to grant access and check.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not import OPML.");
     } finally {

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "dateTime",
   "name": "Date & Time",
-  "description": "Digital, 3-card vertical, and day-progress clock with responsive scaling, timezone, and 60-color palette.",
-  "version": "2.0.0",
+  "description": "9 animated clock styles (Digital, Vertical, Flip, Braun Analog, LCD 7-Segment, Roller, Rotating Dial, Vinyl, Day Progress) with timezone & 60-color palette.",
+  "version": "2.1.0",
   "author": "SnapTab",
   "category": "time",
   "runtime": "iframe",
@@ -24,7 +24,7 @@
     "borderOpacity": 18,
     "radius": 24,
     "shadow": 18,
-    "padding": 14
+    "padding": 0
   },
   "permissions": {},
   "settingsSchema": [],
@@ -43,7 +43,11 @@
     "timezone": "auto",
     "hourColor": "#f8fafc",
     "minuteColor": "#7dd3fc",
-    "secondColor": "#fde68a"
+    "secondColor": "#fde68a",
+    "hwUseCustomColors": false,
+    "hwPrimaryColor": "#f97316",
+    "hwSecondaryColor": "#18181b",
+    "hwAccentColor": "#f8fafc"
   },
   "entry": {
     "url": "https://aakiliqbal.github.io/snapTab-widgets/widgets/date-time/index.html",

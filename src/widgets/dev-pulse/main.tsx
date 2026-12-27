@@ -20,6 +20,7 @@ import {
   type GitHubStats,
   type LeetCodeStats,
   type PlatformMode,
+  type SnakeFpsMode,
   type SnakeSource,
   type SnakeSpeed,
   type SnakeTheme
@@ -392,6 +393,7 @@ function DevPulseWidget({
             onTogglePlay={() => setSnakePlaying((p) => !p)}
             playing={snakePlaying}
             resolvedAutoPalette={autoPalette}
+            fpsMode={settings.snakeFps ?? "auto"}
             showSnake={settings.showSnake}
             speed={settings.snakeSpeed}
             theme={settings.snakeTheme}
@@ -511,6 +513,17 @@ function DevPulseSettingsPanel({
             <option value="slow">Slow</option>
             <option value="normal">Normal</option>
             <option value="fast">Fast</option>
+          </select>
+        </label>
+        <label>
+          <span>Frame rate (power)</span>
+          <select
+            value={settings.snakeFps ?? "auto"}
+            onChange={(e) => updateSettings({ snakeFps: e.target.value as SnakeFpsMode })}
+          >
+            <option value="auto">Balanced (24 FPS)</option>
+            <option value="30">30 FPS (smooth)</option>
+            <option value="15">15 FPS (battery saver)</option>
           </select>
         </label>
         <label>

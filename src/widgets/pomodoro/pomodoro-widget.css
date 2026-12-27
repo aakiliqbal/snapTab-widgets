@@ -648,3 +648,9 @@
     transition: none;
   }
 }
+
+body.is-tab-hidden .pomo-breathe,
+body.is-tab-hidden .pomo-eq,
+body.is-tab-hidden .pomo-eq span {
+  animation-play-state: paused !important;
+}

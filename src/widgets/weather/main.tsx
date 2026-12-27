@@ -51,7 +51,15 @@ function WeatherWidget({
     if (!needsClock) return;
     setNow(new Date());
     const id = setInterval(() => setNow(new Date()), 15_000);
-    return () => clearInterval(id);
+    const onVisibility = () => {
+      document.body.classList.toggle("is-tab-hidden", document.hidden);
+    };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [needsClock]);
 
   useEffect(() => {
@@ -112,7 +120,7 @@ function WeatherWidget({
 
   const cardAlpha = settings.cardStyle === "transparent" ? 0 : Math.min(1, Math.max(0, settings.cardOpacity / 100));
   const toneClass = `bz-tone-${settings.colorTone}`;
-  const cardClass = `bz-card-${settings.cardStyle}`;
+  const cardClass = `bz-card-${settings.cardStyle}${settings.enableGlassBlur === false ? " no-glass-blur" : ""}`;
   const textClass = settings.textColorMode === "auto" ? "" : `bz-text-${settings.textColorMode}`;
   const condClass = status.type === "ready" ? `bz-cond-${status.snapshot.condition.tone}` : "bz-cond-cloud";
   const shellStyle = {
@@ -322,6 +330,10 @@ function WeatherSettingsPanel({
         <label className="context-toggle-row">
           <span>Animated weather icons</span>
           <input checked={settings.useAnimatedIcons} onChange={(e) => updateSettings({ useAnimatedIcons: e.target.checked })} type="checkbox" />
+        </label>
+        <label className="context-toggle-row">
+          <span>Glass blur (translucent card)</span>
+          <input checked={settings.enableGlassBlur !== false} onChange={(e) => updateSettings({ enableGlassBlur: e.target.checked })} type="checkbox" />
         </label>
       </div>
 

@@ -59,6 +59,7 @@ export type WeatherSettings = {
   showPressure: boolean;
   showRefreshButton: boolean;
   useAnimatedIcons: boolean;
+  enableGlassBlur?: boolean;
   refreshMinutes: number;
 };
 
@@ -138,6 +139,7 @@ export const defaultSettings: WeatherSettings = {
   showPressure: false,
   showRefreshButton: true,
   useAnimatedIcons: true,
+  enableGlassBlur: true,
   refreshMinutes: 15
 };
 

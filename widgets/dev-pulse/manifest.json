@@ -43,6 +43,7 @@
     "showSnake": true,
     "snakeSource": "combined",
     "snakeSpeed": "normal",
+    "snakeFps": "auto",
     "snakeTheme": "auto",
     "showStats": true,
     "showDifficultyBars": true,

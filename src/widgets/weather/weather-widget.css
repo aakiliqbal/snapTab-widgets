@@ -144,6 +144,10 @@
   backdrop-filter: blur(12px);
 }
 
+.bz-card-translucent.no-glass-blur {
+  backdrop-filter: none;
+}
+
 .bz-card-transparent {
   background: transparent !important;
   border-color: transparent !important;
@@ -695,4 +699,9 @@
 @media (prefers-reduced-motion: reduce) {
   .bz-icon-anim * { animation: none !important; }
   .bz-shell { transition: none; }
+}
+
+body.is-tab-hidden .bz-icon-anim *,
+body.is-tab-hidden .weather-spin {
+  animation-play-state: paused !important;
 }

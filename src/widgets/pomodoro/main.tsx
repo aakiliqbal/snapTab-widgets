@@ -331,6 +331,15 @@ function PomodoroWidget({
 
   // Single-active-tab handoff: pause smoothly when another New Tab claims audio.
   useEffect(() => {
+    const onVisibility = () => {
+      document.body.classList.toggle("is-tab-hidden", document.hidden);
+    };
+    onVisibility();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
     const unsub = client.onAudioPause(() => {
       setPausedByOtherTab(true);
       setUserUnlockedAudio(false);

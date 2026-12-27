@@ -1,6 +1,7 @@
 export type PlatformMode = "both" | "github" | "leetcode";
 export type SnakeSource = "combined" | "github" | "leetcode";
 export type SnakeSpeed = "slow" | "normal" | "fast";
+export type SnakeFpsMode = "auto" | "30" | "15";
 export type SnakeTheme = "auto" | "emerald" | "amber" | "ocean" | "violet";
 
 export type DevPulseSettings = {
@@ -10,6 +11,7 @@ export type DevPulseSettings = {
   showSnake: boolean;
   snakeSource: SnakeSource;
   snakeSpeed: SnakeSpeed;
+  snakeFps: SnakeFpsMode;
   snakeTheme: SnakeTheme;
   showStats: boolean;
   showDifficultyBars: boolean;
@@ -64,6 +66,7 @@ export const defaultSettings: DevPulseSettings = {
   showSnake: true,
   snakeSource: "combined",
   snakeSpeed: "normal",
+  snakeFps: "auto",
   snakeTheme: "auto",
   showStats: true,
   showDifficultyBars: true,

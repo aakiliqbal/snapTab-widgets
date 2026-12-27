@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ContributionDay, SnakeSpeed, SnakeTheme } from "./types";
+import type { ContributionDay, SnakeFpsMode, SnakeSpeed, SnakeTheme } from "./types";
 
 type Palette = {
   emptyDark: string;
@@ -216,6 +216,7 @@ export function SnakeCanvas({
   contributions,
   playing,
   speed,
+  fpsMode = "auto",
   theme,
   resolvedAutoPalette,
   showSnake,
@@ -224,6 +225,7 @@ export function SnakeCanvas({
   contributions: ContributionDay[];
   playing: boolean;
   speed: SnakeSpeed;
+  fpsMode?: SnakeFpsMode;
   theme: SnakeTheme;
   resolvedAutoPalette: Exclude<SnakeTheme, "auto">;
   showSnake: boolean;
@@ -350,16 +352,29 @@ export function SnakeCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetFps = fpsMode === "15" ? 15 : fpsMode === "30" ? 30 : 24;
+    const minFrameMs = 1000 / targetFps;
+    const dpr = Math.min(fpsMode === "15" ? 1 : 2, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.floor(size.width * dpr));
     canvas.height = Math.max(1, Math.floor(size.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     let rafId = 0;
+    let alive = true;
+    let hasRenderedFirst = false;
 
     const renderFrame = (now: number) => {
+      rafId = 0;
+      if (!alive || document.hidden) return;
       const state = animRef.current;
-      const dt = Math.min(0.08, Math.max(0, (now - state.lastFrame) / 1000));
+      if (hasRenderedFirst && now - state.lastFrame < minFrameMs - 1.5) {
+        if (showSnakeRef.current && layout.grid.cols > 0 && playingRef.current) {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+        return;
+      }
+      hasRenderedFirst = true;
+      const dt = Math.min(0.12, Math.max(0, (now - state.lastFrame) / 1000));
       state.lastFrame = now;
 
       const { cols, cells } = layout.grid;
@@ -551,13 +566,28 @@ export function SnakeCanvas({
       }
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (!rafId && alive && showSnakeRef.current && playingRef.current) {
+        animRef.current.lastFrame = performance.now();
+        rafId = requestAnimationFrame(renderFrame);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     animRef.current.lastFrame = performance.now();
     renderFrame(animRef.current.lastFrame);
 
     return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVisibility);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [layout, palette, playing, showSnake, reducedMotion, size.width, size.height]);
+  }, [layout, palette, playing, showSnake, reducedMotion, fpsMode, size.width, size.height]);
 
   function handleMouseMove(event: React.MouseEvent<HTMLCanvasElement>) {
     const rect = event.currentTarget.getBoundingClientRect();

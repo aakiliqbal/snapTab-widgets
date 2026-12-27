@@ -62,6 +62,7 @@
     "showPressure": false,
     "showRefreshButton": true,
     "useAnimatedIcons": true,
+    "enableGlassBlur": true,
     "refreshMinutes": 15
   },
   "entry": {

@@ -38,13 +38,13 @@
     {
       "id": "rss",
       "name": "Snap Feed (RSS)",
-      "version": "2.1.0",
+      "version": "3.0.0",
       "author": "SnapTab",
       "category": "news",
-      "description": "RSS/Atom feed reader with favicons, thumbnails, feed filters, status checks, and OPML import/export.",
+      "description": "Full news-reader widget with 6 explicit layouts (Magazine, Split Reader, Editorial, Story Cards, Briefs, Ticker), in-widget reader with Load Full Article, bookmarks, unread tracking, search, and OPML import/export.",
       "manifestUrl": "./widgets/rss/manifest.json",
       "runtime": "iframe",
-      "tags": ["rss", "atom", "news", "feed", "opml"],
+      "tags": ["rss", "atom", "news", "reader", "magazine", "feed", "opml"],
       "permissions": {
         "storage": true,
         "userDefinedOrigins": true
